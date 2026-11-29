@@ -1,0 +1,217 @@
+/*
+ * main.js — wires the slides to the physics and the plots (CONTRACT.md §4).
+ */
+(function () {
+  'use strict';
+  const P = window.Physics;
+  const D = P.DEFAULTS;
+  const $ = (id) => document.getElementById(id);
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  const T_END = 0.010;                 // 10 ms window
+  const tArr = P.linspace(0, T_END, 1600);
+  const tMs = tArr.map((t) => t * 1000);
+  const msOpts = { xName: 't', hoverX: (v) => `${v.toFixed(2)} ms`, hoverY: (v) => `${v.toFixed(2)} V` };
+
+  function fmtHz(f) { return f >= 1000 ? `${(f / 1000).toFixed(f >= 10000 ? 1 : 2)} kHz` : `${f.toFixed(0)} Hz`; }
+  function fmtV(v) { return v < 0.01 ? '0 V' : v < 1 ? `${v.toFixed(2)} V` : `${v.toFixed(1)} V`; }
+
+  /* Wire a slider to its readout; blur after dragging so arrow keys go back to changing slides. */
+  function bindSlider(id, { format, onInput }) {
+    const el = $(id), out = $(id + 'Out');
+    const update = () => {
+      const v = Number(el.value);
+      if (out && format) out.textContent = format(v);
+      onInput(v);
+    };
+    el.addEventListener('input', update);
+    el.addEventListener('change', () => el.blur());
+    el.addEventListener('pointerup', () => el.blur());
+    update();
+    return el;
+  }
+
+  function toggleChip(btn, on) { btn.classList.toggle('on', on); }
+
+  /* ---------- slide 1: decorative waveform ---------- */
+  function setupTitleWave() {
+    const cv = $('titleWave');
+    const ctx = cv.getContext('2d');
+    const comps = [...D.message, { A: 3, f: 1000, phase: 0 }];
+    function draw() {
+      const r = cv.getBoundingClientRect();
+      const s = window.Deck.scale || 1;
+      const w = r.width / s, h = r.height / s, dpr = (window.devicePixelRatio || 1) * s;
+      if (w < 2) return;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const draw1 = (fn, color, width) => {
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const t = (x / w) * 0.012;
+          const y = h / 2 - (fn(t) / 5.5) * (h / 2);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      };
+      draw1((t) => P.signalAt(comps, t), css('--key'), 4);
+      draw1((t) => P.signalAt(D.message, t), css('--message'), 5);
+    }
+    new ResizeObserver(draw).observe(cv);
+    window.addEventListener('ne-redraw', draw);
+  }
+
+  /* ---------- slide 5: encryption ---------- */
+  function setupEncryptSlide() {
+    const plot = new Plot($('encPlot'), Object.assign({
+      x: { min: 0, max: 10, label: 'Time (ms)' }, y: { min: -12.5, max: 12.5, label: 'Voltage (V)' },
+    }, msOpts));
+    const msg = P.channelWave(D.message, tArr);
+    let showMsg = true, Ak = D.key.A;
+    function redraw() {
+      const ch = P.channelWave([...D.message, { A: Ak, f: D.key.f, phase: 0 }], tArr);
+      const series = [{ x: tMs, y: ch, color: css('--key'), width: 3, name: 'V_ch' }];
+      if (showMsg) series.push({ x: tMs, y: msg, color: css('--message'), width: 4, dash: [14, 10], name: 'V_m' });
+      plot.setAxes({ y: { min: -(Ak + 2.5), max: Ak + 2.5 } });
+      plot.setSeries(series);
+      $('encRatio').textContent = `${Ak} : 1`;
+      $('encDb').textContent = `${(20 * Math.log10(Ak)).toFixed(0)} dB`;
+      $('encLegendMsg').style.opacity = showMsg ? 1 : 0.35;
+    }
+    bindSlider('encAk', { format: (v) => `${v} V`, onInput: (v) => { Ak = v; redraw(); } });
+    $('encShowMsg').addEventListener('click', (e) => { showMsg = !showMsg; toggleChip(e.currentTarget, showMsg); redraw(); });
+    window.addEventListener('ne-redraw', redraw);
+  }
+
+  /* ---------- slide 6: the key (Bode) ---------- */
+  function logMap(min, max) {
+    return {
+      toVal: (s) => min * Math.pow(max / min, s / 1000),
+      toSlider: (v) => Math.round((1000 * Math.log(v / min)) / Math.log(max / min)),
+    };
+  }
+  function setupKeySlide() {
+    const mapL = logMap(1e-3, 100e-3), mapC = logMap(0.25e-6, 25e-6), mapR = logMap(1, 200);
+    const circuit = Object.assign({}, D.circuit);
+    const plot = new Plot($('bodePlot'), {
+      x: { min: 50, max: 20000, log: true, label: 'Frequency (Hz, log scale)' },
+      y: { min: 0, max: 1.1, label: '|H(f)|' },
+      xName: 'f', hoverX: fmtHz, hoverY: (v) => v.toFixed(3), yFormat: (v) => v.toFixed(1).replace(/\.0$/, ''),
+    });
+    function redraw() {
+      const b = P.bodeCurve(circuit, 50, 20000, 900);
+      plot.setMarkers([
+        { x: 200, color: css('--message') },
+        { x: 2000, color: css('--message') },
+        { x: D.key.f, color: css('--key'), label: 'key' },
+      ]);
+      plot.setSeries([{ x: b.f, y: b.mag, color: css('--ink'), width: 4, name: '|H|' }]);
+      const f0 = P.resonantFrequency(circuit.L, circuit.C);
+      $('keyF0').textContent = fmtHz(f0);
+      $('keyQ').textContent = P.qualityFactor(circuit.R, circuit.L, circuit.C).toFixed(2);
+      $('keyBw').textContent = fmtHz(P.notchBandwidth(circuit.R, circuit.L));
+      const leak = P.leakage(D.key.A, D.key.f, circuit);
+      const el = $('keyLeak');
+      el.textContent = fmtV(leak);
+      el.style.color = leak < 0.1 ? css('--good') : css('--bad');
+    }
+    const sL = bindSlider('keyL', { format: (s) => `${(mapL.toVal(s) * 1e3).toFixed(1)} mH`, onInput: (s) => { circuit.L = mapL.toVal(s); redraw(); } });
+    const sC = bindSlider('keyC', { format: (s) => `${(mapC.toVal(s) * 1e6).toFixed(2)} µF`, onInput: (s) => { circuit.C = mapC.toVal(s); redraw(); } });
+    const sR = bindSlider('keyR', { format: (s) => `${mapR.toVal(s).toFixed(1)} Ω`, onInput: (s) => { circuit.R = mapR.toVal(s); redraw(); } });
+    function reset() {
+      sL.value = mapL.toSlider(D.circuit.L); sC.value = mapC.toSlider(D.circuit.C); sR.value = mapR.toSlider(D.circuit.R);
+      Object.assign(circuit, D.circuit); // exact design values, not the slider-rounded ones
+      $('keyLOut').textContent = `${(D.circuit.L * 1e3).toFixed(1)} mH`;
+      $('keyCOut').textContent = `${(D.circuit.C * 1e6).toFixed(2)} µF`;
+      $('keyROut').textContent = `${D.circuit.R.toFixed(1)} Ω`;
+      redraw();
+    }
+    $('keyReset').addEventListener('click', reset);
+    reset();
+    window.addEventListener('ne-redraw', redraw);
+  }
+
+  /* ---------- slide 7: decryption + wrong key ---------- */
+  function setupDecryptSlide() {
+    const plot = new Plot($('decPlot'), Object.assign({
+      x: { min: 0, max: 10, label: 'Time (ms)' }, y: { min: -2.5, max: 2.5, label: 'Voltage (V)' },
+    }, msOpts));
+    const msg = P.channelWave(D.message, tArr);
+    const c = D.circuit;
+    const f0 = P.resonantFrequency(c.L, c.C);
+    const Q = P.qualityFactor(c.R, c.L, c.C);
+    let fk = D.key.f;
+    function redraw() {
+      const out = P.bobWave([...D.message, { A: D.key.A, f: fk, phase: 0 }], c, tArr);
+      const h = P.notchResponse(fk, c.R, c.L, c.C).mag;
+      const leak = D.key.A * h;
+      const ym = Math.max(2.5, 2.3 + leak);
+      plot.setAxes({ y: { min: -ym, max: ym } });
+      plot.setSeries([
+        { x: tMs, y: out, color: css('--bob'), width: 4, name: 'V_out' },
+        { x: tMs, y: msg, color: css('--message'), width: 4, dash: [14, 10], name: 'V_m' },
+      ]);
+      const delta = (fk - f0) / f0;
+      $('decDelta').textContent = `${(Math.abs(delta) < 5e-4 ? 0 : delta * 100).toFixed(1)} %`;
+      $('decH').textContent = h.toFixed(3);
+      $('decLeak').textContent = fmtV(leak);
+      $('decEst').textContent = Math.min(1, 2 * Q * Math.abs(delta)).toFixed(3);
+      const ok = leak < 0.1;
+      const st = $('decStatus');
+      st.className = 'status ' + (ok ? 'good' : 'bad');
+      st.textContent = ok ? 'Key matches: message recovered' : 'Wrong key: the tone leaks through';
+    }
+    const s = bindSlider('decFk', { format: (v) => `${v} Hz`, onInput: (v) => { fk = v; redraw(); } });
+    $('decReset').addEventListener('click', () => { s.value = D.key.f; s.dispatchEvent(new Event('input')); });
+    window.addEventListener('ne-redraw', redraw);
+  }
+
+  /* ---------- slide 8: spectrum ---------- */
+  function setupSpectrumSlide() {
+    const plot = new Plot($('specPlot'), {
+      x: { min: 0, max: 2500, label: 'Frequency (Hz)' }, y: { min: 0, max: 12, label: 'Amplitude (V)' }, hover: false,
+    });
+    let view = 'eve';
+    function redraw() {
+      const c = D.circuit;
+      const gain = (f) => (view === 'eve' ? 1 : P.notchResponse(f, c.R, c.L, c.C).mag);
+      const stems = [...D.message, D.key].map((s) => {
+        const amp = s.A * gain(s.f);
+        return { x: s.f, y: Math.max(amp, 0.02), color: s === D.key ? css('--key') : css('--message'), label: fmtV(amp) };
+      });
+      plot.setStems(stems);
+      toggleChip($('specEve'), view === 'eve');
+      toggleChip($('specBob'), view === 'bob');
+    }
+    $('specEve').addEventListener('click', () => { view = 'eve'; redraw(); });
+    $('specBob').addEventListener('click', () => { view = 'bob'; redraw(); });
+    redraw();
+    window.addEventListener('ne-redraw', redraw);
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    if (window.renderMathInElement) {
+      renderMathInElement(document.body, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+        throwOnError: false,
+      });
+    }
+    if (location.search.indexOf('presenter') !== -1) { Deck.initPresenter(); return; }
+
+    // re-colour plots when the theme changes
+    const origRedraw = Plot.redrawAll;
+    Plot.redrawAll = function () { origRedraw(); window.dispatchEvent(new Event('ne-redraw')); };
+
+    Deck.init({});
+    setupTitleWave();
+    setupEncryptSlide();
+    setupKeySlide();
+    setupDecryptSlide();
+    setupSpectrumSlide();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

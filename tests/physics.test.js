@@ -1,0 +1,37 @@
+// Run with:  node tests/physics.test.js
+// Reference values come from ngspice running simulation/notch_encryption.cir.
+'use strict';
+const assert = require('assert');
+const P = require('../js/physics.js');
+
+const { R, L, C } = P.DEFAULTS.circuit;
+let passed = 0;
+function close(actual, expected, tol, label) {
+  assert.ok(Math.abs(actual - expected) <= tol, `${label}: got ${actual}, expected ${expected} ± ${tol}`);
+  passed++;
+}
+
+close(P.resonantFrequency(L, C), 1000.0, 0.1, 'f0');
+close(P.qualityFactor(R, L, C), 6.283, 0.01, 'Q');
+close(P.notchBandwidth(R, L), 159.15, 0.05, 'bandwidth');
+close(P.notchResponse(200, R, L, C).mag, 0.99945, 1e-3, '|H(200 Hz)|');
+close(P.notchResponse(2000, R, L, C).mag, 0.99442, 1e-3, '|H(2 kHz)|');
+close(P.notchResponse(P.resonantFrequency(L, C), R, L, C).mag, 0, 1e-3, '|H(f0)|');
+close(P.notchResponse(200, R, L, C).phase * 180 / Math.PI, -1.899, 0.01, 'angle H(200 Hz) [deg]');
+close(P.notchResponse(2000, R, L, C).phase * 180 / Math.PI, 6.057, 0.01, 'angle H(2 kHz) [deg]');
+close(P.leakage(10, 980, { R, L, C }), 2.46, 0.02, 'leakage at 980 Hz');
+
+// Steady-state output tracks the message within the phase-shift error (ngspice: |err| < 0.18 V)
+const t = P.linspace(0.010, 0.020, 2001);
+const all = [...P.DEFAULTS.message, P.DEFAULTS.key];
+const out = P.bobWave(all, { R, L, C }, t);
+const msg = P.channelWave(P.DEFAULTS.message, t);
+let maxErr = 0;
+for (let i = 0; i < t.length; i++) maxErr = Math.max(maxErr, Math.abs(out[i] - msg[i]));
+assert.ok(maxErr < 0.18, `max |Vout - Vm| = ${maxErr}`); passed++;
+
+// Channel is the KVL sum
+const ch = P.channelWave(all, t);
+close(ch[0], msg[0] + 10 * Math.sin(2 * Math.PI * 1000 * t[0]), 1e-9, 'KVL sum');
+
+console.log(`All ${passed} physics checks passed (max |Vout - Vm| = ${maxErr.toFixed(3)} V).`);

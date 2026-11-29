@@ -1,0 +1,23 @@
+* Notch-filter encryption: standalone ngspice netlist (same circuit as notch_encryption.sch)
+* Run:  ngspice -b simulation/notch_encryption.cir
+*
+* Alice: key + two message tones in series (KVL adds them)  ->  node "ch" (Eve probes here)
+Vk  ch  msg DC 0 SIN(0 10 1k)   AC 10
+Vm1 msg n2  DC 0 SIN(0 1  200)  AC 1
+Vm2 n2  0   DC 0 SIN(0 1  2k)   AC 1
+* Bob: series R, output across series L-C (notch at f0 = 1/(2*pi*sqrt(LC)) = 1 kHz)
+R1 ch out 10
+L1 out n3 10m
+C1 n3  0  2.533u
+
+.control
+tran 5u 20m 0 5u
+let err = v(out) - v(msg)
+meas tran max_error MAX err FROM=10m TO=20m
+meas tran min_error MIN err FROM=10m TO=20m
+ac dec 2000 10 100k
+let H_dB = db(v(out)/v(ch))
+meas ac notch_depth MIN H_dB
+meas ac notch_freq WHEN H_dB=-60 FALL=1
+.endc
+.end
