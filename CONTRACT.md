@@ -20,6 +20,7 @@ If something here changes, update this file in the same commit.
 | D7 | Math | KaTeX, **vendored** in `vendor/katex/` (no CDN). | Offline-safe LaTeX rendering. |
 | D8 | Simulation model | Exact **steady-state** phasor solution of the LTI circuit. Sources are **sines** (like SPICE `SIN()`). The start-up transient is not drawn (mentioned in speaker notes). | Instant updates while dragging sliders; matches ngspice after ~10 ms. |
 | D9 | Format | 16:9 slide stage scaled to any window, "PowerPoint vibe": one idea per slide, big type, progress bar. | Presenting from a projector. |
+| D11 | Frequency notation | Equations use angular frequency $\omega$ (the course's notation). Values are shown in rad/s **and** Hz, with $\omega = 2\pi f$ stated on slides 2 and 4. | The course works in $\omega$; the simulator and sliders use Hz. |
 | D10 | Language | English. All slide text lives in `index.html` so it's easy to translate. | Can switch to Hebrew later. |
 
 ## 2. Rules the project must keep

@@ -47,12 +47,12 @@
     </div>
     <div class="flow">
       <div class="node c-message">$v_m(t)$<small>message</small></div><div class="arrow">→</div>
-      <div class="node c-key">Alice adds a tone<small>$+\,A_k \sin(2\pi f_k t)$</small></div><div class="arrow">→</div>
+      <div class="node c-key">Alice adds a tone<small>$+\,A_k \sin(\omega_k t)$</small></div><div class="arrow">→</div>
       <div class="node wire c-eve">Channel<small>Eve listens here</small></div><div class="arrow">→</div>
-      <div class="node c-bob">Bob's notch<small>removes $f_k$</small></div><div class="arrow">→</div>
+      <div class="node c-bob">Bob's notch<small>removes $\omega_k$</small></div><div class="arrow">→</div>
       <div class="node c-message">$v_m(t)$<small>recovered</small></div>
     </div>
-    <div class="callout"><strong>Symmetric</strong> = one shared key. In our circuit, the key is a single number: <strong class="c-key">a frequency $f_k$</strong>.</div>
+    <div class="callout"><strong>Symmetric</strong> = one shared key. In our circuit, the key is a single number: <strong class="c-key">a frequency $\omega_k$</strong>.<div class="small" style="font-size:26px;color:var(--muted);margin-top:8px">We quote it in hertz too: $\omega = 2\pi f$, so $f_k = 1\,\text{kHz} \;\Leftrightarrow\; \omega_k = 2\pi\cdot 1000 \approx 6283\ \text{rad/s}$.</div></div>
     <aside class="notes">
       <p><b>0:25.</b> Introduce the three players. Symmetric encryption means Alice and Bob share the same secret. Our secret is one frequency. Rule of the game: only voltage sources, resistors, inductors and capacitors, so everything is linear.</p>
     </aside>
@@ -131,11 +131,12 @@
       <div class="eq-panel">
         <div class="math-block"><span class="c-key">Alice</span>, KVL:<br>$V_{ch} = V_m + V_k$</div>
         <div class="math-block"><span class="c-bob">Bob</span>, voltage divider:<br>$H(s) = \dfrac{s^2LC + 1}{s^2LC + sRC + 1}$</div>
-        <div class="math-block">Zero at resonance:<br>$\omega_0 = \dfrac{1}{\sqrt{LC}} = 2\pi f_k$</div>
+        <div class="math-block">Zero at resonance:<br>$\omega_0 = \dfrac{1}{\sqrt{LC}} = \omega_k$</div>
+        <div class="math-block" style="font-size:28px;color:var(--muted)">$\omega = 2\pi f$: &nbsp;1 kHz $\approx 6283$ rad/s</div>
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:30.</b> Alice: three ideal sources in series. KVL simply adds them, so the channel carries message plus key. Bob: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency. This is the same circuit as our Qucs-S file in the repo.</p>
+      <p><b>0:30.</b> Reminder for the audience: the schematic labels are in hertz, and $\omega = 2\pi f$. Alice: three ideal sources in series. KVL simply adds them, so the channel carries message plus key. Bob: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency. This is the same circuit as our Qucs-S file in the repo.</p>
     </aside>
   </section>
 
@@ -164,7 +165,7 @@
         <div class="toggle-row">
           <button class="chip on" id="encShowMsg" type="button">Show hidden message</button>
         </div>
-        <div class="small">Superposition: $V_{ch}(t) = \sin(2\pi\,200t) + \sin(2\pi\,2000t) + A_k\sin(2\pi\,1000t)$. Turn up $A_k$ and the message disappears into the tone.</div>
+        <div class="small">Superposition: $V_{ch}(t) = \sin(\omega_1 t) + \sin(\omega_2 t) + A_k\sin(\omega_k t)$, with $\omega = 2\pi f$ for 200&nbsp;Hz, 2&nbsp;kHz and 1&nbsp;kHz. Turn up $A_k$ and the message disappears into the tone.</div>
       </div>
     </div>
     <aside class="notes">
@@ -185,13 +186,13 @@
         </div>
         <div class="plot-box"><canvas id="bodePlot" role="img" aria-label="Magnitude of the notch filter transfer function versus frequency"></canvas></div>
       </div>
-      <div class="panel">
+      <div class="panel" style="gap:10px">
         <h3>Bob's components</h3>
         <div class="control"><label for="keyL"><span>$L$</span><output id="keyLOut"></output></label><input type="range" id="keyL" min="0" max="1000" step="1"></div>
         <div class="control"><label for="keyC"><span>$C$</span><output id="keyCOut"></output></label><input type="range" id="keyC" min="0" max="1000" step="1"></div>
         <div class="control"><label for="keyR"><span>$R$</span><output id="keyROut"></output></label><input type="range" id="keyR" min="0" max="1000" step="1"></div>
         <div class="readouts">
-          <div class="readout"><div class="k">$f_0 = \frac{1}{2\pi\sqrt{LC}}$</div><div class="v" id="keyF0"></div></div>
+          <div class="readout"><div class="k">$\omega_0 = \frac{1}{\sqrt{LC}}$</div><div class="v" id="keyW0"></div><div class="k" id="keyF0" style="font-size:20px"></div></div>
           <div class="readout"><div class="k">$Q = \frac{1}{R}\sqrt{L/C}$</div><div class="v" id="keyQ"></div></div>
           <div class="readout"><div class="k">Notch width $\Delta f$</div><div class="v" id="keyBw"></div></div>
           <div class="readout"><div class="k">Tone left at Bob</div><div class="v" id="keyLeak"></div></div>
@@ -222,6 +223,7 @@
         <div class="control" style="--thumb:var(--key)">
           <label for="decFk"><span>Alice's key $f_k$</span><output id="decFkOut">1000 Hz</output></label>
           <input type="range" id="decFk" min="900" max="1100" step="1" value="1000">
+          <div class="small" id="decWk" style="text-align:right"></div>
         </div>
         <div class="readouts">
           <div class="readout"><div class="k">Mismatch $\delta$</div><div class="v" id="decDelta">0 %</div></div>

@@ -14,6 +14,7 @@
   const msOpts = { xName: 't', hoverX: (v) => `${v.toFixed(2)} ms`, hoverY: (v) => `${v.toFixed(2)} V` };
 
   function fmtHz(f) { return f >= 1000 ? `${(f / 1000).toFixed(f >= 10000 ? 1 : 2)} kHz` : `${f.toFixed(0)} Hz`; }
+  function fmtW(f) { return `${Math.round(2 * Math.PI * f).toLocaleString('en-US')} rad/s`; }
   function fmtV(v) { return v < 0.01 ? '0 V' : v < 1 ? `${v.toFixed(2)} V` : `${v.toFixed(1)} V`; }
 
   /* Wire a slider to its readout; blur after dragging so arrow keys go back to changing slides. */
@@ -95,9 +96,9 @@
     const mapL = logMap(1e-3, 100e-3), mapC = logMap(0.25e-6, 25e-6), mapR = logMap(1, 200);
     const circuit = Object.assign({}, D.circuit);
     const plot = new Plot($('bodePlot'), {
-      x: { min: 50, max: 20000, log: true, label: 'Frequency (Hz, log scale)' },
+      x: { min: 50, max: 20000, log: true, label: 'Frequency f (Hz, log scale)   ·   ω = 2πf' },
       y: { min: 0, max: 1.1, label: '|H(f)|' },
-      xName: 'f', hoverX: fmtHz, hoverY: (v) => v.toFixed(3), yFormat: (v) => v.toFixed(1).replace(/\.0$/, ''),
+      xName: 'f', hoverX: (f) => `${fmtHz(f)}  (ω ≈ ${fmtW(f)})`, hoverY: (v) => v.toFixed(3), yFormat: (v) => v.toFixed(1).replace(/\.0$/, ''),
     });
     function redraw() {
       const b = P.bodeCurve(circuit, 50, 20000, 900);
@@ -108,7 +109,8 @@
       ]);
       plot.setSeries([{ x: b.f, y: b.mag, color: css('--ink'), width: 4, name: '|H|' }]);
       const f0 = P.resonantFrequency(circuit.L, circuit.C);
-      $('keyF0').textContent = fmtHz(f0);
+      $('keyW0').textContent = fmtW(f0);
+      $('keyF0').textContent = `f₀ = ${fmtHz(f0)}`;
       $('keyQ').textContent = P.qualityFactor(circuit.R, circuit.L, circuit.C).toFixed(2);
       $('keyBw').textContent = fmtHz(P.notchBandwidth(circuit.R, circuit.L));
       const leak = P.leakage(D.key.A, D.key.f, circuit);
@@ -153,6 +155,7 @@
         { x: tMs, y: msg, color: css('--message'), width: 4, dash: [14, 10], name: 'V_m' },
       ]);
       const delta = (fk - f0) / f0;
+      $('decWk').textContent = `ωₖ = 2π·${fk} ≈ ${fmtW(fk)}`;
       $('decDelta').textContent = `${(Math.abs(delta) < 5e-4 ? 0 : delta * 100).toFixed(1)} %`;
       $('decH').textContent = h.toFixed(3);
       $('decLeak').textContent = fmtV(leak);
