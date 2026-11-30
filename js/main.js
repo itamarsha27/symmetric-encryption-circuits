@@ -170,7 +170,7 @@
     window.addEventListener('ne-redraw', redraw);
   }
 
-  /* ---------- slide 8: spectrum ---------- */
+  /* ---------- slide 9: spectrum ---------- */
   function setupSpectrumSlide() {
     const plot = new Plot($('specPlot'), {
       x: { min: 0, max: 2500, label: 'Frequency (Hz)' }, y: { min: 0, max: 12, label: 'Amplitude (V)' }, hover: false,
@@ -189,6 +189,49 @@
     }
     $('specEve').addEventListener('click', () => { view = 'eve'; redraw(); });
     $('specBob').addEventListener('click', () => { view = 'bob'; redraw(); });
+    redraw();
+    window.addEventListener('ne-redraw', redraw);
+  }
+
+  /* ---------- slide 8: real ngspice results ---------- */
+  function setupSpiceSlide() {
+    const d = window.NGSPICE;
+    if (!d) return;
+    const tr = d.tran, ac = d.ac;
+    const tran = new Plot($('spiceTran'), Object.assign({
+      x: { min: 0, max: 20, label: 'Time since switch-on (ms)' }, y: { min: -11, max: 11, label: 'V' },
+    }, msOpts));
+    const acPlot = new Plot($('spiceAc'), {
+      x: { min: 50, max: 20000, log: true, label: 'Frequency f (Hz, log scale)' }, y: { min: 0, max: 1.1, label: '|H|' },
+      xName: 'f', hoverX: fmtHz, hoverY: (v) => v.toFixed(4), yFormat: (v) => v.toFixed(1).replace(/\.0$/, ''),
+    });
+    const formula = P.bodeCurve(D.circuit, 50, 20000, 900);
+    function redraw() {
+      tran.setMarkers([{ x: 10, color: css('--muted'), label: '≈ 5τ: settled' }]);
+      tran.setSeries([
+        { x: tr.t_ms, y: tr.out, color: css('--bob'), width: 3, name: 'V_out (ngspice)' },
+        { x: tr.t_ms, y: tr.msg, color: css('--message'), width: 3, dash: [12, 9], name: 'V_m' },
+      ]);
+      acPlot.setSeries([
+        { x: formula.f, y: formula.mag, color: css('--ink'), width: 4, name: 'formula' },
+        { x: ac.f, y: ac.mag, color: css('--eve'), markers: 4, markerSize: 5, markersOnly: true, name: 'ngspice' },
+      ]);
+    }
+    let err0 = 0, err = 0;
+    for (let i = 0; i < tr.t_ms.length; i++) {
+      const e = Math.abs(tr.out[i] - tr.msg[i]);
+      if (tr.t_ms[i] < 10) err0 = Math.max(err0, e); else err = Math.max(err, e);
+    }
+    let acErr = 0, minMag = 1;
+    ac.f.forEach((f, i) => {
+      acErr = Math.max(acErr, Math.abs(P.notchResponse(f, D.circuit.R, D.circuit.L, D.circuit.C).mag - ac.mag[i]));
+      minMag = Math.min(minMag, ac.mag[i]);
+    });
+    $('spiceErr0').textContent = `${err0.toFixed(1)} V`;
+    $('spiceErr').textContent = `${err.toFixed(2)} V`;
+    const exp = Math.floor(Math.log10(acErr)), mant = acErr / Math.pow(10, exp);
+    $('spiceAcErr').textContent = `${mant.toFixed(0)}×10${String(exp).replace('-', '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c])}`;
+    $('spiceDepth').textContent = `${(20 * Math.log10(minMag)).toFixed(0)} dB`;
     redraw();
     window.addEventListener('ne-redraw', redraw);
   }
@@ -213,6 +256,7 @@
     setupKeySlide();
     setupDecryptSlide();
     setupSpectrumSlide();
+    setupSpiceSlide();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

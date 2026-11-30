@@ -34,4 +34,12 @@ assert.ok(maxErr < 0.18, `max |Vout - Vm| = ${maxErr}`); passed++;
 const ch = P.channelWave(all, t);
 close(ch[0], msg[0] + 10 * Math.sin(2 * Math.PI * 1000 * t[0]), 1e-9, 'KVL sum');
 
+// Formula vs. the exported ngspice AC sweep (data/ngspice_results.js)
+global.window = {};
+require('../data/ngspice_results.js');
+const ac = global.window.NGSPICE.ac;
+let acErr = 0;
+ac.f.forEach((f, i) => { acErr = Math.max(acErr, Math.abs(P.notchResponse(f, R, L, C).mag - ac.mag[i])); });
+assert.ok(acErr < 1e-4, `formula vs ngspice |H| differs by ${acErr}`); passed++;
+
 console.log(`All ${passed} physics checks passed (max |Vout - Vm| = ${maxErr.toFixed(3)} V).`);

@@ -192,8 +192,14 @@
           const px = this.xToPx(s.x[i]), py = this.yToPx(s.y[i]);
           if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
-        ctx.stroke();
+        if (!s.markersOnly) ctx.stroke();
         ctx.setLineDash([]); ctx.globalAlpha = 1;
+        if (s.markers) { // draw every n-th sample as a dot (e.g. simulator data points)
+          ctx.fillStyle = s.color;
+          for (let i = 0; i < s.x.length; i += s.markers) {
+            ctx.beginPath(); ctx.arc(this.xToPx(s.x[i]), this.yToPx(s.y[i]), s.markerSize || 5, 0, 2 * Math.PI); ctx.fill();
+          }
+        }
       }
       ctx.restore();
 

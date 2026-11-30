@@ -59,7 +59,7 @@
   </section>
 
   <!-- ===================== 3. WHY NOT THE SAME CIRCUIT ===================== -->
-  <section class="slide" data-title="Why not the same circuit twice?" data-time="0:25">
+  <section class="slide" data-title="Why not the same circuit twice?" data-time="0:20">
     <div class="kicker">First idea</div>
     <h1>Can Bob just run the <em>same</em> circuit again?</h1>
     <div class="two-col body-center">
@@ -79,7 +79,7 @@
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:25.</b> Our original idea was to pass the signal through the same circuit twice. It cannot work for an LTI system: two passes give H squared, and H squared equals one only for the trivial H = plus or minus one. That's why Bob's circuit is the "inverse" of Alice's operation, not a copy.</p>
+      <p><b>0:20.</b> Our original idea was to pass the signal through the same circuit twice. It cannot work for an LTI system: two passes give H squared, and H squared equals one only for the trivial H = plus or minus one. That's why Bob's circuit is the "inverse" of Alice's operation, not a copy.</p>
     </aside>
   </section>
 
@@ -136,7 +136,7 @@
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:30.</b> Reminder for the audience: the schematic labels are in hertz, and $\omega = 2\pi f$. Alice: three ideal sources in series. KVL simply adds them, so the channel carries message plus key. Bob: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency. This is the same circuit as our Qucs-S file in the repo.</p>
+      <p><b>0:30.</b> Reminder for the audience: the schematic labels are in hertz, and $\omega = 2\pi f$. Alice: three ideal sources in series. KVL simply adds them, so the channel carries message plus key. Bob: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency.</p>
     </aside>
   </section>
 
@@ -174,7 +174,7 @@
   </section>
 
   <!-- ===================== 6. THE KEY: RESONANCE ===================== -->
-  <section class="slide" data-title="The key: resonance" data-time="0:35">
+  <section class="slide" data-title="The key: resonance" data-time="0:30">
     <div class="kicker">The key</div>
     <h1>Bob's circuit removes exactly one frequency</h1>
     <div class="demo">
@@ -201,7 +201,7 @@
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:35.</b> At $f_0$ the inductor and capacitor reactances cancel, so the LC branch is a short circuit and the output node is pinned to ground. Away from $f_0$ the branch impedance is much larger than R and the message passes with $|H| \approx 1$. Drag L or C: the notch moves away from 1 kHz and the key tone leaks. Drag R: Q changes the notch width. A narrow notch spares the message but needs a more precise key.</p>
+      <p><b>0:30.</b> At $f_0$ the inductor and capacitor reactances cancel, so the LC branch is a short circuit and the output node is pinned to ground. Away from $f_0$ the branch impedance is much larger than R and the message passes with $|H| \approx 1$. Drag L or C: the notch moves away from 1 kHz and the key tone leaks. Drag R: Q changes the notch width. A narrow notch spares the message but needs a more precise key.</p>
     </aside>
   </section>
 
@@ -240,7 +240,45 @@
     </aside>
   </section>
 
-  <!-- ===================== 8. LIMITATIONS ===================== -->
+  <!-- ===================== 8. CHECKED IN NGSPICE ===================== -->
+  <section class="slide" data-title="Checked in a circuit simulator" data-time="0:20">
+    <div class="kicker">Verification</div>
+    <h1>Checked in a real circuit simulator (ngspice)</h1>
+    <div class="demo">
+      <div class="plot-stack">
+        <div class="plot-area">
+          <div class="legend">
+            <span class="c-bob"><i class="swatch"></i>ngspice: Bob's output $V_{out}(t)$</span>
+            <span class="c-message"><i class="swatch dash"></i>message $V_m(t)$</span>
+          </div>
+          <div class="plot-box"><canvas id="spiceTran" role="img" aria-label="ngspice transient simulation of Bob's output from switch-on to 20 milliseconds"></canvas></div>
+        </div>
+        <div class="plot-area">
+          <div class="legend">
+            <span style="color:var(--ink)"><i class="swatch"></i>our formula $\lvert H(j\omega)\rvert$</span>
+            <span class="c-eve"><i style="width:14px;height:14px;border-radius:50%;background:currentColor;display:inline-block"></i>ngspice AC sweep</span>
+          </div>
+          <div class="plot-box"><canvas id="spiceAc" role="img" aria-label="Notch magnitude from ngspice AC analysis compared with the analytic formula"></canvas></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>What the simulator adds</h3>
+        <div class="readouts">
+          <div class="readout"><div class="k">$\tau = 2L/R$</div><div class="v">2 ms</div></div>
+          <div class="readout"><div class="k">Error at switch-on</div><div class="v" id="spiceErr0"></div></div>
+          <div class="readout"><div class="k">Error after 10 ms</div><div class="v" id="spiceErr"></div></div>
+          <div class="readout"><div class="k">Notch depth</div><div class="v" id="spiceDepth"></div></div>
+          <div class="readout" style="grid-column:1 / -1"><div class="k">Formula vs ngspice, max $\Delta\lvert H\rvert$</div><div class="v" id="spiceAcErr"></div></div>
+        </div>
+        <div class="small">Same circuit, simulated as a netlist (sources, R, L, C only). Files in <code>simulation/</code>.</div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p><b>0:20.</b> Our interactive plots use the exact steady-state solution from $H(j\omega)$. To check it, we simulated the same circuit in ngspice. Bottom: the simulator's AC sweep lands exactly on our formula. Top: what the formula can't show. When the circuit is switched on, the LC branch needs about $5\tau = 10\,$ms to start resonating, and during that time the key tone leaks through. Then the output locks onto the message.</p>
+    </aside>
+  </section>
+
+  <!-- ===================== 9. LIMITATIONS ===================== -->
   <section class="slide" data-title="Limitations" data-time="0:20">
     <div class="kicker">Honest limitations</div>
     <h1>What a smarter Eve would do</h1>
@@ -261,7 +299,7 @@
         <ul class="points small" style="font-size:25px">
           <li>A spectrum analyzer shows one huge line, so Eve can find $f_k$ and build her own notch. Linear masking is <strong>weak cryptography</strong>.</li>
           <li>The notch is <strong>amplitude-blind</strong> (homogeneity): any $A_k$ is removed.</li>
-          <li>Start-up transient: $\tau = 2L/R = 2\,\text{ms}$ before Bob's output settles.</li>
+          <li>Real parts have ±5% tolerance, which shifts $\omega_0$, but slide 7 showed the key must match to about 0.1%.</li>
         </ul>
       </div>
     </div>
@@ -270,7 +308,7 @@
     </aside>
   </section>
 
-  <!-- ===================== 9. TAKEAWAYS ===================== -->
+  <!-- ===================== 10. TAKEAWAYS ===================== -->
   <section class="slide" data-title="Takeaways" data-time="0:05">
     <div class="kicker">Takeaways</div>
     <h1>Three ideas from the course, one circuit</h1>
@@ -281,7 +319,7 @@
     </div>
     <div class="thanks">
       <div class="big">Thank you! Questions?</div>
-      <div class="small">Interactive slides + Qucs-S schematic<br>are in our GitHub repository</div>
+      <div class="small">Slides, code and the ngspice / Qucs-S files<br>are in our GitHub repository</div>
     </div>
     <aside class="notes">
       <p><b>0:05.</b> One sentence per card if time allows, then questions.</p>
@@ -295,7 +333,7 @@
       <button class="nav-theme" type="button" title="Dark / light (D)">Theme</button>
       <button class="nav-full" type="button" title="Fullscreen (F)">Full screen</button>
       <button class="nav-prev" type="button" title="Previous (←)">‹</button>
-      <span class="slide-count" style="min-width:70px;text-align:center;align-self:center">1 / 9</span>
+      <span class="slide-count" style="min-width:70px;text-align:center;align-self:center">1 / 10</span>
       <button class="nav-next" type="button" title="Next (→)">›</button>
     </span>
   </div>
@@ -319,6 +357,7 @@
 
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="data/ngspice_results.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/deck.js"></script>

@@ -21,6 +21,7 @@ If something here changes, update this file in the same commit.
 | D8 | Simulation model | Exact **steady-state** phasor solution of the LTI circuit. Sources are **sines** (like SPICE `SIN()`). The start-up transient is not drawn (mentioned in speaker notes). | Instant updates while dragging sliders; matches ngspice after ~10 ms. |
 | D9 | Format | 16:9 slide stage scaled to any window, "PowerPoint vibe": one idea per slide, big type, progress bar. | Presenting from a projector. |
 | D11 | Frequency notation | Equations use angular frequency $\omega$ (the course's notation). Values are shown in rad/s **and** Hz, with $\omega = 2\pi f$ stated on slides 2 and 4. | The course works in $\omega$; the simulator and sliders use Hz. |
+| D12 | Simulator evidence | Slide 8 shows **real ngspice output** (transient from switch-on, AC sweep) next to our formula, instead of a picture of the simulator schematic. | Shows what the steady-state formula can't (start-up transient) and proves the formula matches a circuit simulator. |
 | D10 | Language | English. All slide text lives in `index.html` so it's easy to translate. | Can switch to Hebrew later. |
 
 ## 2. Rules the project must keep
@@ -31,7 +32,7 @@ If something here changes, update this file in the same commit.
 4. **Works offline.** No network requests at runtime.
 5. **Sliders can't break anything.** Inputs are clamped; every displayed number is rounded.
 6. **Clicker-friendly navigation.** → / Space / PageDown = next, ← / PageUp = previous, Home / End, F = fullscreen, N = speaker notes, D = dark/light theme, `#n` in the URL opens slide *n*.
-7. **4-minute budget.** 9 slides; each has speaker notes with a target time.
+7. **4-minute budget.** 10 slides; each has speaker notes with a target time.
 8. **One source of truth.** Circuit values live in one object (`DEFAULTS` in `js/physics.js`).
 
 ## 3. Slide plan (target ≈ 4:00)
@@ -40,13 +41,14 @@ If something here changes, update this file in the same commit.
 |---|---|---|---|
 | 1 | Title | none | 0:15 |
 | 2 | The problem: Alice, Bob, Eve, a shared secret | none | 0:25 |
-| 3 | Why Bob can't just "run the same circuit": $H^2(s) \neq 1$ | none | 0:25 |
+| 3 | Why Bob can't just "run the same circuit": $H^2(s) \neq 1$ | none | 0:20 |
 | 4 | The circuit: series sources (KVL) + RLC notch | schematic | 0:30 |
 | 5 | Encryption: what Eve sees | slider $A_k$; toggle message overlay | 0:30 |
-| 6 | The key: resonance and $H(f)$ | sliders $L$, $C$, $R$; live $f_0$, $Q$, $\Delta f$ | 0:35 |
+| 6 | The key: resonance and $H(f)$ | sliders $L$, $C$, $R$; live $\omega_0$, $Q$, $\Delta f$ | 0:30 |
 | 7 | Decryption, and the wrong key | slider $f_k$; live leakage | 0:35 |
-| 8 | Limitations: Eve's spectrum, key precision $2Q\lvert\delta\rvert$ | spectrum toggle Eve / Bob | 0:20 |
-| 9 | Takeaways + thanks | none | 0:05 |
+| 8 | Checked in ngspice: real transient + AC sweep vs. formula | hover (pre-computed simulator data) | 0:20 |
+| 9 | Limitations: Eve's spectrum, tolerances | spectrum toggle Eve / Bob | 0:20 |
+| 10 | Takeaways + thanks | none | 0:05 |
 
 ## 4. Key functions
 
@@ -87,7 +89,15 @@ If something here changes, update this file in the same commit.
 | Function | Inputs | Output |
 |---|---|---|
 | `bindSlider(id, {format, onInput})` | slider element id | wires value readout + callback |
-| `setupEncryptSlide()` · `setupKeySlide()` · `setupDecryptSlide()` · `setupSpectrumSlide()` | none | builds that slide's plots and controls |
+| `setupEncryptSlide()` · `setupKeySlide()` · `setupDecryptSlide()` · `setupSpiceSlide()` · `setupSpectrumSlide()` | none | builds that slide's plots and controls |
+
+### `simulation/export_results.py`
+
+| Function | Inputs | Output |
+|---|---|---|
+| script (run once) | `simulation/export_results.cir`, ngspice on PATH | `data/ngspice_results.js` defining `window.NGSPICE = {source, tran:{t_ms, ch, msg, out}, ac:{f, mag}}` |
+
+Simulator data is shipped as a `.js` file (not JSON + `fetch`) so it also loads when `index.html` is opened by double-click.
 
 ## 5. Repository layout
 
@@ -98,6 +108,7 @@ js/physics.js         circuit math (single source of truth)
 js/plot.js            canvas plotter
 js/deck.js            slide navigation
 js/main.js            wires slides to physics + plots
+data/                 pre-computed ngspice results (generated)
 vendor/katex/         offline KaTeX
 simulation/           Qucs-S schematic + ngspice netlist
 tests/physics.test.js node tests vs. ngspice numbers

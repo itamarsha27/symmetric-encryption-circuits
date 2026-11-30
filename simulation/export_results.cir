@@ -1,0 +1,19 @@
+* Exports ngspice results for the website (run via simulation/export_results.py)
+Vk  ch  msg DC 0 SIN(0 10 1k)   AC 10
+Vm1 msg n2  DC 0 SIN(0 1  200)  AC 1
+Vm2 n2  0   DC 0 SIN(0 1  2k)   AC 1
+R1 ch out 10
+L1 out n3 10m
+C1 n3  0  2.533u
+.control
+set wr_singlescale
+set wr_vecnames
+option numdgt=7
+tran 10u 20m 0 2u
+linearize v(ch) v(msg) v(out)
+wrdata /tmp/ne_tran.txt v(ch) v(msg) v(out)
+ac dec 200 50 20k
+let hmag = mag(v(out)/v(ch))
+wrdata /tmp/ne_ac.txt hmag
+.endc
+.end

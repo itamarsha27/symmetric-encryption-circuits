@@ -39,13 +39,14 @@ After you drag a slider, the arrow keys go back to changing slides.
 |---|---|---|---|
 | 1 | Title | none | 0:15 |
 | 2 | The problem: Alice, Bob, Eve | none | 0:25 |
-| 3 | Why not "the same circuit twice": $H^2 \neq 1$ | none | 0:25 |
+| 3 | Why not "the same circuit twice": $H^2 \neq 1$ | none | 0:20 |
 | 4 | The circuit | schematic | 0:30 |
 | 5 | Encryption: what Eve sees | key amplitude $A_k$ | 0:30 |
-| 6 | The key: resonance and $\lvert H(f)\rvert$ | $L$, $C$, $R$ | 0:35 |
+| 6 | The key: resonance and $\lvert H(f)\rvert$ | $L$, $C$, $R$ | 0:30 |
 | 7 | Decryption and the wrong key | Alice's key frequency $f_k$ | 0:35 |
-| 8 | Limitations: Eve's spectrum | Eve / Bob toggle | 0:20 |
-| 9 | Takeaways + questions | none | 0:05 |
+| 8 | Checked in ngspice: start-up transient + AC sweep | hover | 0:20 |
+| 9 | Limitations: Eve's spectrum | Eve / Bob toggle | 0:20 |
+| 10 | Takeaways + questions | none | 0:05 |
 
 ## Editing
 
@@ -63,6 +64,14 @@ See [`CONTRACT.md`](CONTRACT.md) for the design decisions, rules and function in
 Open it and press **F2**: it runs a 20 ms transient (`ch`, `msg`, `out`) and an AC sweep of $\lvert H\rvert$ in dB.
 
 `simulation/notch_encryption.cir` is a standalone ngspice netlist:
+
+Slide 8 shows real ngspice results stored in `data/ngspice_results.js`. If you change the circuit, regenerate them:
+
+```bash
+python3 simulation/export_results.py   # needs ngspice installed
+```
+
+Quick check of the circuit on its own:
 
 ```bash
 ngspice -b simulation/notch_encryption.cir
@@ -86,6 +95,7 @@ js/physics.js         circuit math (single source of truth)
 js/plot.js            dependency-free canvas plotter
 js/deck.js            slide navigation, notes, presenter window
 js/main.js            connects slides, sliders and plots
+data/                 ngspice results shown on slide 8 (generated)
 vendor/katex/         KaTeX (MIT licence) for offline LaTeX
 simulation/           Qucs-S schematic + ngspice netlist
 tests/                physics tests
