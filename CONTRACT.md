@@ -14,7 +14,7 @@ If something here changes, update this file in the same commit.
 | D1 | Concept | Yuval (sender) adds a loud key tone to the message (series sources, KVL). Alon (receiver) removes it with a passive RLC notch tuned to the key frequency. Bituach Leumi (eavesdropper) probes the wire. | Simplest idea that shows superposition, $H(s)$, resonance and $Q$. |
 | D2 | Allowed components | Voltage sources, R, L, C only. **No op-amps / transistors.** | Course scope: strictly linear elements. |
 | D3 | Default parameters | $L = 10\,\text{mH}$, $C = 2.533\,\mu\text{F}$, $R = 10\,\Omega$ → $f_0 = 1\,\text{kHz}$, $Q \approx 6.28$ | Same values as `simulation/notch_encryption.sch`. |
-| D4 | Signals | Message: $1\,\text{V}$ at $200\,\text{Hz}$ + $1\,\text{V}$ at $2\,\text{kHz}$. Key: $A_k = 10\,\text{V}$ at $f_k = 1\,\text{kHz}$. | One message tone on each side of the notch. |
+| D4 | Signals | Two ideal sources in series: message $V_m$ = $1\,\text{V}$ at $200\,\text{Hz}$ + $1\,\text{V}$ at $2\,\text{kHz}$ (one source), key $V_k$: $A_k = 10\,\text{V}$ at $f_k = 1\,\text{kHz}$. Slides 4–7 and 9 all use this definition. | One message tone on each side of the notch. |
 | D5 | Tech stack | Plain HTML + CSS + vanilla JavaScript, classic `<script>` tags, no build step. | Works by double-clicking `index.html`, on GitHub Pages, and offline in class. |
 | D6 | Charts | Own lightweight canvas plotter (`js/plot.js`), no chart library. | Offline, full control of look and hover behaviour. |
 | D7 | Math | KaTeX, **vendored** in `vendor/katex/` (no CDN). | Offline-safe LaTeX rendering. |
@@ -22,7 +22,7 @@ If something here changes, update this file in the same commit.
 | D9 | Format | 16:9 slide stage scaled to any window, "PowerPoint vibe": one idea per slide, big type, progress bar. | Presenting from a projector. |
 | D11 | Frequency notation | Equations use angular frequency $\omega$ (the course's notation). Values are shown in rad/s **and** Hz, with $\omega = 2\pi f$ stated on slides 2 and 4. | The course works in $\omega$; the simulator and sliders use Hz. |
 | D12 | Simulator evidence | Slide 8 shows **real ngspice output** (transient from switch-on, AC sweep) next to our formula, instead of a picture of the simulator schematic. | Shows what the steady-state formula can't (start-up transient) and proves the formula matches a circuit simulator. |
-| D13 | Live audio (slide 10) | Slides 4–7 stay on the single-tone circuit. Slide 10 scales it: $N = 1..4$ key tones (450, 900, 1500, 2400 Hz) in series with Yuval's recorded voice, and $N$ parallel series-$L_iC_i$ branches after $R$ at Alon ($L = 100\,$mH, $C_i = 1/(\omega_i^2 L)$, $R = 10\,\Omega$). Wire levels: voice peak 0.06, tones 0.90 in total. Tones are synthesized live (OscillatorNodes); Alon = $N$ cascaded Web Audio `notch` biquads (each branch's own $f_i$, $Q_i$), then a linear ×15 gain and a speaker-protection soft limiter that is exactly linear below 0.92 of full scale. The $\lvert H(f)\rvert$ plot uses the exact parallel-branch formula (`multiNotchResponse`); the biquad cascade matches it within 0.015. The voice is embedded as base64 in `data/audio_clips.js`. | The climax: one tone is easy to spot and doesn't mask speech, $N$ tones do, and the circuit stays linear. Embedding keeps double-click / offline use working. |
+| D13 | Live audio (slide 10) | Slides 4–7 stay on the single-tone circuit. Slide 10 scales it: $N \in \{1, 2, 3, 4, 50\}$ key tones in series with Yuval's recorded voice, and $N$ parallel series-$L_iC_i$ branches after $R$ at Alon ($L = 100\,$mH, $C_i = 1/(\omega_i^2 L)$). $N = 1..4$: the first $N$ of 180, 320, 520, 780 Hz, $R = 10\,\Omega$ (notches 16 Hz wide). $N = 50$: 120–950 Hz evenly spaced (~17 Hz apart), $R = 1\,\Omega$ (notches 1.6 Hz wide, so they don't overlap); the schematic uses ellipsis notation ($V_{k1..k3}, \dots, V_{k50}$; branches 1–3, ⋯, 50). Wire levels: voice peak 0.06, tones 0.90 in total. Tones are synthesized live (OscillatorNodes); one pre-settled bank (oscillators, wire, notches) per $N$ runs all the time; choosing $N$ crossfades banks. Alon = $N$ cascaded Web Audio `notch` biquads (each branch's own $f_i$, $Q_i$), then a linear ×15 gain and a speaker-protection soft limiter that is exactly linear below 0.92 of full scale. The $\lvert H(f)\rvert$ plot uses the exact parallel-branch formula (`multiNotchResponse`); the biquad cascade matches it within 0.035 for $N \le 4$ and 0.09 for $N = 50$. The voice is embedded as base64 in `data/audio_clips.js`. | The climax: one tone is easy to spot and doesn't mask speech, $N$ tones do, and the circuit stays linear. Embedding keeps double-click / offline use working. |
 | D10 | Language | English. All slide text lives in `index.html` so it's easy to translate. | Can switch to Hebrew later. |
 
 ## 2. Rules the project must keep
@@ -43,13 +43,13 @@ If something here changes, update this file in the same commit.
 | 1 | Title | none | 0:15 |
 | 2 | The problem: Yuval, Alon, Bituach Leumi, a shared secret | none | 0:25 |
 | 3 | Why Alon can't just "run the same circuit": $H^2(s) \neq 1$ | none | 0:20 |
-| 4 | The circuit: series sources (KVL) + RLC notch | schematic | 0:30 |
+| 4 | The circuit: two sources in series ($V_k$, $V_m$; KVL) + RLC notch | schematic | 0:30 |
 | 5 | Encryption: what Bituach Leumi sees | slider $A_k$; toggle message overlay | 0:30 |
 | 6 | The key: resonance and $H(f)$ | sliders $L$, $C$, $R$; live $\omega_0$, $Q$, $\Delta f$ | 0:30 |
 | 7 | Decryption, and the wrong key | slider $f_k$; live leakage | 0:35 |
 | 8 | Checked in ngspice: real transient + AC sweep vs. formula | hover (pre-computed simulator data) | 0:20 |
 | 9 | Limitations: Bituach Leumi's spectrum, tolerances | spectrum toggle wire / output | 0:20 |
-| 10 | N keys, N notches: live audio | slider $N$ = 1–4 (schematic, $\lvert H(f)\rvert$ and audio follow); play buttons on $V_m$, $V_{ch}$, $V_{out}$; wrong-key toggle | 0:40 |
+| 10 | N keys, N notches: live audio | buttons $N$ = 1, 2, 3, 4, 50 (schematic, $\lvert H(f)\rvert$ and audio follow); play buttons on $V_m$, $V_{ch}$, $V_{out}$; wrong-key toggle | 0:40 |
 | 11 | Takeaways + thanks | none | 0:05 |
 
 ## 4. Key functions
@@ -67,6 +67,7 @@ If something here changes, update this file in the same commit.
 | `bobWave(components, circuit, tArr)` | components, `{R, L, C}`, time array | `Float64Array` of steady-state $V_{out}(t)$ |
 | `bodeCurve(circuit, fMin, fMax, n)` | circuit, range [Hz], points | `{f, mag, magDb}` (log-spaced) |
 | `leakage(Ak, fk, circuit)` | key amplitude, key frequency, circuit | leaked tone amplitude at Alon [V] |
+| `multiKeySet(N)` | $N \in \{1,2,3,4,50\}$ | `{N, freqs, R, L}` for that key set |
 | `multiNotchBranches(freqs, L, detune)` | key frequencies [Hz], branch L [H], fractional mistuning | `[{L, C, f0}]`, one series-LC branch per key |
 | `multiNotchResponse(f, R, branches)` | frequency [Hz], Ω, branches | `{mag, phase}` of R followed by the branches in parallel |
 | `multiBodeCurve(R, branches, fMin, fMax, n)` | Ω, branches, range [Hz], points | `{f, mag}` with every notch sampled exactly |
@@ -100,10 +101,11 @@ If something here changes, update this file in the same commit.
 
 | Function | Inputs | Output |
 |---|---|---|
-| `new CircuitAudio(cfg)` | `{freqs, voicePeak, keysTotal, outGain}` | audio engine; builds its Web Audio graph on the first click |
+| `new CircuitAudio(cfg)` | `{sets: [{N, freqs}], voicePeak, keysTotal, outGain}` | audio engine; one bank per set, graph built on the first click or `prepare()` |
+| `audio.prepare()` | none | builds and starts the graph early so the notches are settled |
 | `audio.toggle(node)` | 1 = $V_m$, 2 = $V_{ch}$, 3 = $V_{out}$ | starts / switches to / stops that node |
-| `audio.setN(N)` | number of key tones | fades tones in/out, switches the matching notches in/out |
-| `audio.setNotches(list)` | `[{f, Q}]` per branch | retunes Alon's notches live (right or wrong key) |
+| `audio.setActive(index)` | index into `sets` | crossfades wire and output to that bank |
+| `audio.setNotches(index, list)` | set index, `[{f, Q}]` per branch | retunes that bank's notches (right or wrong key) |
 | `audio.setLoop(on)` / `audio.stop()` | boolean / none | repeat on/off, stop |
 
 ### `voices/make_key_tone.py`
@@ -130,7 +132,7 @@ js/plot.js            canvas plotter
 js/deck.js            slide navigation
 js/main.js            wires slides to physics + plots
 js/audio.js           Web Audio engine for the N-key audio demo
-js/schematic.js       SVG schematic for N = 1..4
+js/schematic.js       SVG schematic (N ≤ 4 in full, N = 50 with ellipses)
 voices/               voice recording, key_tone.wav, make_key_tone.py
 data/                 pre-computed ngspice results + embedded audio clips (generated)
 vendor/katex/         offline KaTeX

@@ -86,20 +86,18 @@
   <!-- ===================== 4. THE CIRCUIT ===================== -->
   <section class="slide" data-title="The circuit" data-time="0:30">
     <div class="kicker">The circuit</div>
-    <h1>Three sources in series, then an RLC notch</h1>
+    <h1>Two sources in series, then an RLC notch</h1>
     <div class="circuit-wrap">
-      <svg class="schematic" viewBox="0 0 680 330" role="img" aria-label="Yuval stacks key and message sources in series; Alon has a series resistor feeding a series LC branch to ground; Bituach Leumi probes the channel">
+      <svg class="schematic" viewBox="0 0 680 330" role="img" aria-label="Yuval puts the key source and the message source in series; Alon has a series resistor feeding a series LC branch to ground; Bituach Leumi probes the channel">
         <rect class="box" x="20" y="34" width="290" height="262" rx="12"/>
         <text class="boxtitle" x="298" y="58" text-anchor="end">Yuval (encrypt)</text>
         <rect class="box" x="380" y="34" width="280" height="262" rx="12"/>
         <text class="boxtitle" x="648" y="286" text-anchor="end">Alon (decrypt)</text>
-        <circle class="wire src-key" cx="100" cy="122" r="17"/>
-        <path class="wire src-key" d="M91 122 q4.5 -8 9 0 q4.5 8 9 0"/>
-        <circle class="wire src-msg" cx="100" cy="192" r="17"/>
-        <path class="wire src-msg" d="M91 192 q4.5 -8 9 0 q4.5 8 9 0"/>
-        <circle class="wire src-msg" cx="100" cy="252" r="17"/>
-        <path class="wire src-msg" d="M91 252 q4.5 -8 9 0 q4.5 8 9 0"/>
-        <path class="wire" d="M100 139 V175 M100 209 V235 M100 269 V280"/>
+        <circle class="wire src-key" cx="100" cy="132" r="17"/>
+        <path class="wire src-key" d="M91 132 q4.5 -8 9 0 q4.5 8 9 0"/>
+        <circle class="wire src-msg" cx="100" cy="222" r="17"/>
+        <path class="wire src-msg" d="M89 222 q2.75 -9 5.5 0 q2.75 9 5.5 0 q2.75 -9 5.5 0 q2.75 9 5.5 0"/>
+        <path class="wire" d="M100 105 V115 M100 149 V205 M100 239 V280"/>
         <path class="wire" d="M88 280 H112 M92 285 H108 M97 290 H103"/>
         <path class="wire" d="M100 105 V90 H410"/>
         <path class="wire" d="M410 90 l5 -7 l10 14 l10 -14 l10 14 l10 -14 l5 7"/>
@@ -114,13 +112,12 @@
         <path class="wire" d="M488 214 H512 M492 219 H508 M497 224 H503"/>
         <circle cx="500" cy="90" r="3.5" fill="currentColor"/>
         <circle cx="340" cy="90" r="3.5" class="eve"/>
-        <text x="80" y="106" class="lbl">+</text>
-        <text x="124" y="114" class="lbl" style="fill:var(--key)">V<tspan baseline-shift="sub" font-size="12">k</tspan></text>
-        <text x="124" y="141" style="fill:var(--key)">key · 1 kHz · 10 V</text>
-        <text x="124" y="184" class="lbl" style="fill:var(--message)">V<tspan baseline-shift="sub" font-size="12">m1</tspan></text>
-        <text x="124" y="211" style="fill:var(--message)">200 Hz · 1 V</text>
-        <text x="124" y="244" class="lbl" style="fill:var(--message)">V<tspan baseline-shift="sub" font-size="12">m2</tspan></text>
-        <text x="124" y="271" style="fill:var(--message)">2 kHz · 1 V</text>
+        <text x="80" y="116" class="lbl">+</text>
+        <text x="124" y="125" class="lbl" style="fill:var(--key)">V<tspan baseline-shift="sub" font-size="12">k</tspan></text>
+        <text x="124" y="150" style="fill:var(--key)">key · 1 kHz · 10 V</text>
+        <text x="124" y="215" class="lbl" style="fill:var(--message)">V<tspan baseline-shift="sub" font-size="12">m</tspan></text>
+        <text x="124" y="240" style="fill:var(--message)">message · 200 Hz + 2 kHz</text>
+        <text x="124" y="259" style="fill:var(--message)">1 V each tone</text>
         <text x="435" y="74" class="lbl" text-anchor="middle">R</text>
         <text x="516" y="141" class="lbl">L</text>
         <text x="524" y="192" class="lbl">C</text>
@@ -136,7 +133,7 @@
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:30.</b> Reminder for the audience: the schematic labels are in hertz, and $\omega = 2\pi f$. Yuval: three ideal sources in series. KVL simply adds them, so the channel carries message plus key. Alon: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency.</p>
+      <p><b>0:30.</b> Reminder for the audience: the schematic labels are in hertz, and $\omega = 2\pi f$. Yuval: two ideal sources in series, the key $V_k$ and the message $V_m$ (a 200 Hz + 2 kHz test signal). KVL simply adds them, so the channel carries message plus key. Alon: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency.</p>
     </aside>
   </section>
 
@@ -165,7 +162,7 @@
         <div class="toggle-row">
           <button class="chip on" id="encShowMsg" type="button">Show hidden message</button>
         </div>
-        <div class="small">Superposition: $V_{ch}(t) = \sin(\omega_1 t) + \sin(\omega_2 t) + A_k\sin(\omega_k t)$, with $\omega = 2\pi f$ for 200&nbsp;Hz, 2&nbsp;kHz and 1&nbsp;kHz. Turn up $A_k$ and the message disappears into the tone.</div>
+        <div class="small">Superposition: $V_{ch} = V_m + V_k$ with $V_m = \sin(\omega_1 t) + \sin(\omega_2 t)$ (200&nbsp;Hz + 2&nbsp;kHz) and $V_k = A_k\sin(\omega_k t)$ (1&nbsp;kHz). Turn up $A_k$ and the message disappears into the tone.</div>
       </div>
     </div>
     <aside class="notes">
@@ -181,7 +178,7 @@
       <div class="plot-area">
         <div class="legend">
           <span style="color:var(--ink)"><i class="swatch"></i>$\lvert H(f)\rvert$</span>
-          <span class="c-message"><i class="swatch dash"></i>message tones</span>
+          <span class="c-message"><i class="swatch dash"></i>message $V_m$: 200 Hz, 2 kHz</span>
           <span class="c-key"><i class="swatch dash"></i>Yuval's key, 1 kHz</span>
         </div>
         <div class="plot-box"><canvas id="bodePlot" role="img" aria-label="Magnitude of the notch filter transfer function versus frequency"></canvas></div>
@@ -285,7 +282,7 @@
     <div class="demo">
       <div class="plot-area">
         <div class="legend">
-          <span class="c-message"><i class="swatch"></i>message lines</span>
+          <span class="c-message"><i class="swatch"></i>message $V_m$ (2 lines)</span>
           <span class="c-key"><i class="swatch"></i>key line</span>
         </div>
         <div class="plot-box"><canvas id="specPlot" role="img" aria-label="Amplitude spectrum of the signal seen by Bituach Leumi or by Alon"></canvas></div>
@@ -329,16 +326,21 @@
         <div class="legend">
           <span class="c-bob"><i class="swatch"></i>Alon's circuit $\lvert H(f)\rvert$</span>
           <span class="c-key"><i class="swatch dash"></i>Yuval's key tones</span>
-          <span class="nkey-note">branch $i$: $L = 100\,$mH, $C_i = 1/(\omega_i^2 L)$, $R = 10\,\Omega$</span>
+          <span class="nkey-note">branch $i$: $L = 100\,$mH, $C_i = 1/(\omega_i^2 L)$, <span id="nkeyR">R = 10 Ω</span></span>
         </div>
         <div class="plot-box"><canvas id="nkeyPlot" role="img" aria-label="Magnitude of Alon's N-branch notch filter versus frequency, with Yuval's key frequencies marked"></canvas></div>
       </div>
       <div class="panel">
         <h3>Yuval's key</h3>
-        <div class="control" style="--thumb:var(--key)">
-          <label for="nkeyN"><span>Key tones $N$</span><output id="nkeyNOut">N = 1</output></label>
-          <input type="range" id="nkeyN" min="1" max="4" step="1" value="1">
-          <div class="ticks"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+        <div class="control">
+          <label><span>Key tones $N$</span><output id="nkeyNOut">N = 1</output></label>
+          <div class="nseg" id="nkeyNSeg" role="group" aria-label="Number of key tones N">
+            <button type="button" data-n="1" aria-pressed="true">1</button>
+            <button type="button" data-n="2" aria-pressed="false">2</button>
+            <button type="button" data-n="3" aria-pressed="false">3</button>
+            <button type="button" data-n="4" aria-pressed="false">4</button>
+            <button type="button" data-n="50" aria-pressed="false">50</button>
+          </div>
         </div>
         <div class="readouts">
           <div class="readout" style="grid-column:1 / -1"><div class="k">Key frequencies</div><div class="v c-key" id="nkeyFreqs"></div></div>
@@ -352,11 +354,11 @@
           <button class="chip" id="nkeyStop" type="button">Stop</button>
           <span class="small listen-msg" id="nkeyMsg"></span>
         </div>
-        <div class="small">Wire: voice 0.06 V, keys 0.90 V in total. Alon's output ×15.</div>
+        <div class="small">Wire: voice 0.06 V, keys 0.90 V in total (each 0.90 / N). Alon's output ×15.</div>
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:40.</b> Turn the room audio up first. Back to the problem from slide 9: one key tone is easy to spot, and a single tone doesn't even hide a voice well. Start at <b>N = 1</b>. Click <b>2</b> (Bituach Leumi): the 450&nbsp;Hz tone is loud, but you can still make out words. Click <b>1</b> for the clean voice, then <b>3</b>: Alon's single LC branch removes the tone. Now drag the slider to <b>N = 2, 3, 4</b> while node <b>2</b> plays (keyboard: number keys 1–4 set N on this slide): each new key tone adds another masker, and at <b>N = 4</b> the speech is gone. On the schematic, Yuval gets one more source per key and Alon one more LC branch in parallel. The plot shows one more notch each time. It is still only R, L and C, so still linear. Click <b>3</b>: all four tones removed, voice back. Last, press <b>Wrong key</b>: Alon's notches are only 1% off, and the tones come straight back.</p>
+      <p><b>0:40.</b> Turn the room audio up first. Back to the problem from slide 9: one key tone is easy to spot, and a single tone doesn't even hide a voice well. Start at <b>N = 1</b>. Click <b>2</b> (Bituach Leumi): the 180&nbsp;Hz tone is loud, but you can still make out words. Click <b>1</b> for the clean voice, then <b>3</b>: Alon's single LC branch removes the tone. Now press <b>2, 3, 4</b> in the N selector while node <b>2</b> plays (keyboard on this slide: number keys 1–4, and 5 for N = 50): each new key tone (180, 320, 520, 780&nbsp;Hz) adds another masker. Then jump to <b>N = 50</b>: 50 tones every 17&nbsp;Hz from 120 to 950&nbsp;Hz, a dense hum over the voice. The schematic switches to textbook notation ($V_{k1}, V_{k2}, V_{k3}, \dots, V_{k50}$ and 50 LC branches in parallel), and the plot shows a comb of 50 notches. To keep 50 notches from eating the voice, Alon uses $R = 1\,\Omega$, so each notch is only 1.6&nbsp;Hz wide. Still only R, L and C, so still linear. Click <b>3</b>: all 50 tones removed, voice back. Last, press <b>Wrong key</b>: Alon's notches are only 1% off, and the tones come straight back.</p>
     </aside>
   </section>
 

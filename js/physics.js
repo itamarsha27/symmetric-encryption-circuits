@@ -19,11 +19,16 @@
       Object.freeze({ A: 1, f: 2000, phase: 0 }),
     ]),
     key: Object.freeze({ A: 10, f: 1000, phase: 0 }),
-    /* Audio demo (second-to-last slide): N key tones, N parallel series-LC branches after R. */
+    /* Audio demo (second-to-last slide): N key tones, N parallel series-LC branches after R.
+       Use multiKeySet(N) to get the frequencies and R for a given N. */
     multiKey: Object.freeze({
-      freqs: Object.freeze([450, 900, 1500, 2400]), // Hz, key tones k1..k4
-      R: 10,            // ohm, Alon's series resistor
+      choices: Object.freeze([1, 2, 3, 4, 50]),
+      lowFreqs: Object.freeze([180, 320, 520, 780]), // Hz, keys k1..k4 for N = 1..4 (first N used)
+      R: 10,            // ohm, Alon's series resistor for N = 1..4: notch width R/(2 pi L) = 16 Hz
       L: 100e-3,        // H, every branch; C_i = 1/(w_i^2 L) puts branch i's zero on key i
+      // N = 50: keys evenly spaced 120..950 Hz (~17 Hz apart). R = 1 ohm makes each notch 1.6 Hz wide,
+      // so 50 notches don't overlap and Alon's voice survives.
+      dense: Object.freeze({ N: 50, fMin: 120, fMax: 950, R: 1 }),
       voicePeak: 0.06,  // voice amplitude on the wire
       keysTotal: 0.9,   // sum of the N key-tone amplitudes on the wire (each = 0.9 / N)
       outGain: 15,      // Alon's linear gain stage after the notches
@@ -118,7 +123,16 @@
    * with X_p = 1 / sum(1/X_i). H = jX_p / (R + jX_p). Each branch shorts the output at its own
    * resonance, so H has a zero at every f_i. Still only R, L, C: a linear circuit. */
 
-  /* Branches tuned to the first N key frequencies; detune > 0 mistunes every branch by that fraction. */
+  /* Key set for a given N: { N, freqs [Hz], R [ohm], L [H] }. */
+  function multiKeySet(N) {
+    const MK = DEFAULTS.multiKey;
+    if (N === MK.dense.N) {
+      return { N, freqs: Array.from(linspace(MK.dense.fMin, MK.dense.fMax, N)), R: MK.dense.R, L: MK.L };
+    }
+    return { N, freqs: MK.lowFreqs.slice(0, N), R: MK.R, L: MK.L };
+  }
+
+  /* Branches tuned to the given key frequencies; detune > 0 mistunes every branch by that fraction. */
   function multiNotchBranches(freqs, L, detune) {
     return freqs.map((f) => {
       const f0 = f * (1 + (detune || 0));
@@ -159,7 +173,7 @@
     DEFAULTS, TWO_PI,
     resonantFrequency, qualityFactor, notchBandwidth, notchResponse,
     signalAt, channelWave, bobWave, bodeCurve, leakage, linspace, logspace,
-    multiNotchBranches, multiNotchResponse, multiBodeCurve,
+    multiKeySet, multiNotchBranches, multiNotchResponse, multiBodeCurve,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Physics;

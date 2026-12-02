@@ -241,14 +241,16 @@
     const wrap = $('listenWrap'), svg = $('nkeySvg');
     if (!wrap || !svg || !window.CircuitAudio || !window.NKeySchematic) return null;
     const MK = D.multiKey;
-    const audio = new window.CircuitAudio({ freqs: MK.freqs, voicePeak: MK.voicePeak, keysTotal: MK.keysTotal, outGain: MK.outGain });
+    const sets = MK.choices.map((n) => P.multiKeySet(n));    // N = 1, 2, 3, 4, 50
+    const audio = new window.CircuitAudio({ sets, voicePeak: MK.voicePeak, keysTotal: MK.keysTotal, outGain: MK.outGain });
     const buttons = Array.from(wrap.querySelectorAll('.node-play'));
+    const nButtons = Array.from($('nkeyNSeg').querySelectorAll('button'));
     const plot = new Plot($('nkeyPlot'), {
       x: { min: 100, max: 5000, log: true, label: 'Frequency f (Hz, log scale)' },
       y: { min: 0, max: 1.15, label: '|H(f)|' },
       xName: 'f', hoverX: fmtHz, hoverY: (v) => v.toFixed(3), yFormat: (v) => v.toFixed(1).replace(/\.0$/, ''),
     });
-    let N = 1, wrong = false;
+    let si = 0, wrong = false;                                // si = index into sets
 
     function renderNodes(state) {
       const node = state.node;
@@ -262,10 +264,18 @@
       $('nkeyMsg').textContent = state.error ? `Audio error: ${state.error}` : state.loading ? 'Loading audio…' : '';
     }
 
+    // Alon's LC branches for one key set (tuned to Yuval's keys, or 1% off with the wrong key)
+    const branchesOf = (set) => P.multiNotchBranches(set.freqs, set.L, wrong ? MK.detune : 0);
+
+    // tune every bank's notches: f0 and Q = sqrt(L/C)/R of each branch
+    function tuneAudio() {
+      sets.forEach((set, i) => audio.setNotches(i, branchesOf(set).map((b) => ({ f: b.f0, Q: P.qualityFactor(set.R, b.L, b.C) }))));
+    }
+
     function update() {
-      const detune = wrong ? MK.detune : 0;
-      const keys = MK.freqs.slice(0, N);
-      const branches = P.multiNotchBranches(keys, MK.L, detune); // Alon's N LC branches
+      const set = sets[si], { N, freqs: keys, R } = set;
+      const dense = N > 4;
+      const branches = branchesOf(set);
 
       // schematic + play buttons on its nodes
       const a = window.NKeySchematic.render(svg, { N, freqs: keys, tuned: branches.map((b) => b.f0), wrong });
@@ -275,21 +285,25 @@
       });
 
       // |H(f)| of the exact N-branch circuit; stems show how much of each key tone gets through
-      const curve = P.multiBodeCurve(MK.R, branches, 100, 5000, 1400);
-      const hk = keys.map((f) => P.multiNotchResponse(f, MK.R, branches).mag);
-      plot.setMarkers(keys.map((f) => ({ x: f, color: css('--key') })));
-      plot.setStems(hk.map((h, i) => ({ x: keys[i], y: Math.max(h, 0.012), color: css('--key'), label: h < 0.01 ? '' : `${Math.round(h * 100)}%` })));
-      plot.setSeries([{ x: curve.f, y: curve.mag, color: css('--bob'), width: 4, name: '|H|' }]);
-
-      // audio: one notch per branch (f0 and Q = sqrt(L/C)/R of that branch), N tones
-      audio.setNotches(P.multiNotchBranches(MK.freqs, MK.L, detune).map((b) => ({ f: b.f0, Q: P.qualityFactor(MK.R, b.L, b.C) })));
-      audio.setN(N);
+      const curve = P.multiBodeCurve(R, branches, 100, 5000, dense ? 6000 : 1400);
+      const hk = keys.map((f) => P.multiNotchResponse(f, R, branches).mag);
+      plot.setMarkers(dense ? [] : keys.map((f) => ({ x: f, color: css('--key') })));
+      plot.setStems(hk.map((h, i) => ({
+        x: keys[i], y: Math.max(h, 0.012), color: css('--key'),
+        label: dense || h < 0.01 ? '' : `${Math.round(h * 100)}%`,
+      })));
+      plot.setSeries([{ x: curve.f, y: curve.mag, color: css('--bob'), width: dense ? 2 : 4, name: '|H|' }]);
 
       // readouts
       const each = MK.keysTotal / N;
       const leftRatio = hk.reduce((s, h) => s + each * h, 0) / MK.keysTotal;
-      $('nkeyFreqs').textContent = `${keys.join(' · ')} Hz`;
-      $('nkeyEach').textContent = `${each.toFixed(2)} V`;
+      $('nkeyNOut').textContent = `N = ${N}`;
+      nButtons.forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.n) === N ? 'true' : 'false'));
+      $('nkeyR').textContent = `R = ${R} Ω (notches ${P.notchBandwidth(R, set.L).toFixed(1)} Hz wide)`;
+      $('nkeyFreqs').textContent = dense
+        ? `${N} tones, ${Math.round(keys[0])}–${Math.round(keys[N - 1])} Hz, every ${Math.round(keys[1] - keys[0])} Hz`
+        : `${keys.join(' · ')} Hz`;
+      $('nkeyEach').textContent = `${each.toFixed(each < 0.1 ? 3 : 2)} V`;
       const leak = $('nkeyLeak');
       leak.textContent = leftRatio < 0.001 ? '0 %' : `${(leftRatio * 100).toFixed(leftRatio < 0.1 ? 1 : 0)} %`;
       const ok = leftRatio < 0.01;
@@ -302,24 +316,35 @@
       wb.setAttribute('aria-pressed', wrong ? 'true' : 'false');
     }
 
+    function selectN(n) {
+      const i = sets.findIndex((s) => s.N === n);
+      if (i < 0 || i === si) return;
+      si = i;
+      audio.setActive(si);     // crossfade to that bank (its notches are already settled)
+      update();
+    }
+
     audio.onState = renderNodes;
     buttons.forEach((b) => b.addEventListener('click', () => audio.toggle(Number(b.dataset.node))));
-    const slider = bindSlider('nkeyN', { format: (v) => `N = ${v}`, onInput: (v) => { N = v; update(); } });
-    $('nkeyWrong').addEventListener('click', () => { wrong = !wrong; update(); });
+    nButtons.forEach((b) => b.addEventListener('click', () => { selectN(Number(b.dataset.n)); b.blur(); }));
+    $('nkeyWrong').addEventListener('click', () => { wrong = !wrong; tuneAudio(); update(); });
     $('nkeyRepeat').addEventListener('click', (e) => {
       const on = !audio.loop;
       audio.setLoop(on);
       toggleChip(e.currentTarget, on);
     });
     $('nkeyStop').addEventListener('click', () => audio.stop());
-    // number keys 1-4 set N while this slide is showing (handy with a keyboard during the talk)
+    // number keys set N while this slide is showing: 1-4, and 5 for N = 50
     const slide = $('listenSlide');
     document.addEventListener('keydown', (e) => {
       if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
-      const n = Number(e.key);
-      if (n >= 1 && n <= MK.freqs.length) { slider.value = n; slider.dispatchEvent(new Event('input')); }
+      const k = Number(e.key);
+      if (k >= 1 && k <= 4) selectN(k);
+      else if (k === 5) selectN(MK.dense.N);
     });
     window.addEventListener('ne-redraw', update); // re-colour on theme change
+    tuneAudio();
+    update();
     renderNodes({ node: 0 });
     return audio;
   }
@@ -338,10 +363,15 @@
     const origRedraw = Plot.redrawAll;
     Plot.redrawAll = function () { origRedraw(); window.dispatchEvent(new Event('ne-redraw')); };
 
-    // stop the circuit audio whenever we leave the listen slide
+    // the listen slide: warm up the audio on arrival (so Alon's 1.6 Hz notches are settled before the
+    // first click), stop it whenever we leave. Browsers only allow audio after a click or key press.
     let listenAudio = null;
     const listenSlide = $('listenSlide');
-    Deck.init({ onEnter: () => { if (listenAudio && !listenSlide.classList.contains('active')) listenAudio.stop(); } });
+    Deck.init({ onEnter: () => {
+      if (!listenAudio) return;
+      if (!listenSlide.classList.contains('active')) listenAudio.stop();
+      else if (!navigator.userActivation || navigator.userActivation.hasBeenActive) listenAudio.prepare();
+    } });
     setupTitleWave();
     listenAudio = setupNKeySlide();
     setupEncryptSlide();

@@ -6,14 +6,16 @@
  *   node 2  V_ch   the wire: voice (peak 0.06) + N synthesized key tones (amplitudes sum to 0.90)
  *   node 3  V_out  the wire through N cascaded notches (one per LC branch), then a linear x15 gain
  *
- * The key tones are OscillatorNodes, so changing N changes the audio at once (no tone files).
- * All three nodes run at the same time from the same sources; a click only picks which one is
- * audible, so you can jump between nodes without losing the playback position.
+ * One "bank" per choice of N (1, 2, 3, 4, 50): its own key oscillators, its own wire and its own chain
+ * of notches. All banks run all the time, so every notch is already locked onto its tones; picking N
+ * crossfades between banks. (Retuning one bank live would not work for N = 50: those notches are
+ * 1.6 Hz wide and need about a second to settle, and the x15 gain would make the settling audible.)
+ * All three nodes also run at once; a click only picks which one is audible, so you can jump between
+ * nodes without losing the playback position.
  *
  * Notch i is Web Audio's 'notch' biquad: the bilinear transform (pre-warped at f0) of
  * (s^2 + w0^2)/(s^2 + (w0/Q)s + w0^2), i.e. branch i's own H(s) with w0 = 1/sqrt(L C_i), Q = sqrt(L/C_i)/R.
- * With narrow notches far apart, the cascade matches the parallel-branch circuit closely
- * (main.js reports the worst-case difference on the slide's |H| plot frequencies).
+ * With narrow notches that don't overlap, the cascade matches the parallel-branch circuit closely.
  *
  * Everything is linear (gains, sums, filters), with one exception that is NOT part of the model:
  * a speaker-protection soft limiter after node 3. It is exactly linear below 0.92 of full scale,
@@ -23,11 +25,9 @@
   'use strict';
 
   const RAMP = 0.015;       // s, click-free switching between nodes
-  const KEY_RAMP = 1.0;     // s, linear key-tone fades when N changes. A notch passes amplitude changes
-                            // roughly as (slope x its 20 ms settling time), so slow linear ramps keep the
-                            // x15 output from bursting while N changes.
-  const SETTLE_MS = 250;    // let the notches lock onto the tones before the first sound
-  const BYPASS_MS = 2500;   // keep a removed key's notch until its tone has faded out
+  const XFADE = 0.25;       // s, crossfade between banks when N changes
+  const SETTLE = 1.5;       // s of audio time before the first sound: > 6 x the slowest notch settling (0.2 s)
+  const GOLDEN = 0.6180339887;
 
   function b64ToArrayBuffer(b64) {
     const bin = atob(b64);
@@ -48,22 +48,23 @@
   }
 
   class CircuitAudio {
-    /* cfg: { freqs, voicePeak, keysTotal, outGain } */
+    /* cfg: { sets: [{ N, freqs }], voicePeak, keysTotal, outGain }
+       tuning: one [{f, Q}] list per set (Alon's notches), from setNotches(). */
     constructor(cfg) {
       this.cfg = cfg;
       this.ctx = null;
       this.node = 0;            // 0 = stopped, else 1..3
       this.loop = false;
-      this.N = 1;
-      this.notches = cfg.freqs.map((f) => ({ f, Q: 30 })); // Alon's tuning, set by setNotches()
+      this.active = 0;          // index into cfg.sets
+      this.tuning = cfg.sets.map((s) => s.freqs.map((f) => ({ f, Q: 30 })));
       this.voice = null;
       this.onState = null;
       this._loading = null;
-      this._bypassTimers = [];
     }
 
     _emit(extra) { if (this.onState) this.onState(Object.assign({ node: this.node }, extra)); }
 
+    /* Build the graph. Call from a click or key press: browsers only start audio after a user gesture. */
     _init() {
       if (this._loading) return this._loading;
       this._loading = (async () => {
@@ -77,53 +78,60 @@
         const data = this.voiceBuf.getChannelData(0);
         let peak = 0;
         for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
-        const { voicePeak, outGain, freqs } = this.cfg;
+        const { voicePeak, keysTotal, outGain, sets } = this.cfg;
 
         const gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
         this.vm = gain(voicePeak / peak);           // V_m, peak 0.06
-        this.wire = gain(1);                        // V_ch = V_m + sum of key tones (KVL)
-        this.vm.connect(this.wire);
-
-        // Yuval's key sources: always running, N of them audible
-        this.keyGains = freqs.map((f) => {
-          const osc = ctx.createOscillator();
-          osc.frequency.value = f;
-          const g = gain(0);
-          osc.connect(g); g.connect(this.wire);
-          osc.start();
-          return g;
-        });
-
-        // Alon: N cascaded notches -> x15 -> speaker protection
-        this.filters = freqs.map((f, i) => {
-          const bq = ctx.createBiquadFilter();
-          bq.frequency.value = this.notches[i].f;
-          bq.Q.value = this.notches[i].Q;
-          bq.gain.value = 0;
-          bq.type = 'peaking';                      // 'peaking' with 0 dB gain is exactly H = 1 (branch absent)
-          return bq;
-        });
-        this.filters.reduce((prev, bq) => { prev.connect(bq); return bq; }, this.wire);
-        const out = gain(outGain);
-        this.filters[this.filters.length - 1].connect(out);
-        const span = 16;
-        const pre = gain(1 / span), shaper = ctx.createWaveShaper();
-        shaper.curve = protectionCurve(span, 0.92);
-        out.connect(pre); pre.connect(shaper);
-
         const monitor = gain(outGain);              // node 1 listening gain
         this.vm.connect(monitor);
+        const bus2 = gain(1), bus3 = gain(1);
+        const span = 16, pre = gain(1 / span), shaper = ctx.createWaveShaper();
+        shaper.curve = protectionCurve(span, 0.92);
+        bus3.connect(pre); pre.connect(shaper);
+
+        const t0 = ctx.currentTime + 0.05;
+        this.banks = sets.map((set, si) => {
+          const wire = gain(1);                     // V_ch = V_m + sum of key tones (KVL)
+          this.vm.connect(wire);
+          const each = keysTotal / set.N;
+          set.freqs.forEach((f, i) => {
+            const osc = ctx.createOscillator();
+            osc.frequency.value = f;
+            const g = gain(each);
+            osc.connect(g); g.connect(wire);
+            // spread the start phases (golden-ratio sequence) so 50 equally spaced tones sound like a
+            // dense hum instead of adding up to a sharp pulse 17 times a second
+            osc.start(t0 + (((i + 1) * GOLDEN) % 1) / f);
+          });
+          const filters = this.tuning[si].map((n) => {
+            const bq = ctx.createBiquadFilter();
+            bq.type = 'notch';
+            bq.frequency.value = n.f;
+            bq.Q.value = n.Q;
+            return bq;
+          });
+          filters.reduce((prev, bq) => { prev.connect(bq); return bq; }, wire);
+          const out = gain(outGain);                // Alon's linear x15
+          filters[filters.length - 1].connect(out);
+          const tap2 = gain(si === this.active ? 1 : 0), tap3 = gain(si === this.active ? 1 : 0);
+          wire.connect(tap2); tap2.connect(bus2);
+          out.connect(tap3); tap3.connect(bus3);
+          return { filters, tap2, tap3 };
+        });
 
         this.paths = [gain(0), gain(0), gain(0)];
         monitor.connect(this.paths[0]);
-        this.wire.connect(this.paths[1]);
+        bus2.connect(this.paths[1]);
         shaper.connect(this.paths[2]);
         this.paths.forEach((p) => p.connect(ctx.destination));
-
-        this._applyN(true);
-        await new Promise((r) => setTimeout(r, SETTLE_MS));
       })();
       return this._loading;
+    }
+
+    /* Start the graph early (e.g. when the slide opens) so the notches are settled before the first click. */
+    prepare() {
+      this._init().then(() => { if (this.ctx.state === 'suspended' && this.node === 0) return this.ctx.resume(); })
+        .catch(() => { /* reported on the first click */ });
     }
 
     _startVoice() {
@@ -145,32 +153,29 @@
       this._emit({});
     }
 
-    /* Key tones: N active, each keysTotal / N. A branch's notch is switched in before its tone fades in,
-       and switched out only after its tone has faded out. */
-    _applyN(instant) {
-      if (!this.ctx) return;
-      const now = this.ctx.currentTime, N = this.N, each = this.cfg.keysTotal / N;
-      this.keyGains.forEach((g, i) => {
-        const on = i < N;
-        clearTimeout(this._bypassTimers[i]);
-        if (on) this.filters[i].type = 'notch';
-        g.gain.cancelScheduledValues(now);
-        if (instant) g.gain.setValueAtTime(on ? each : 0, now);
-        else { g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(on ? each : 0, now + KEY_RAMP); }
-        if (!on) this._bypassTimers[i] = setTimeout(() => { if (i >= this.N) this.filters[i].type = 'peaking'; }, instant ? 0 : BYPASS_MS);
+    /* Switch to key set `index` (crossfade wire and output to that bank). */
+    setActive(index) {
+      this.active = index;
+      if (!this.banks) return;
+      const now = this.ctx.currentTime;
+      this.banks.forEach((b, i) => {
+        [b.tap2, b.tap3].forEach((t) => {
+          t.gain.cancelScheduledValues(now);
+          t.gain.setValueAtTime(t.gain.value, now);
+          t.gain.linearRampToValueAtTime(i === index ? 1 : 0, now + XFADE);
+        });
       });
     }
 
-    setN(N) { this.N = N; this._applyN(false); }
-
-    /* Alon's notch tuning, one {f, Q} per key (right key or detuned). */
-    setNotches(list) {
-      this.notches = list;
-      if (!this.filters) return;
+    /* Alon's notch tuning for set `index`: [{f, Q}] (right key or detuned). */
+    setNotches(index, list) {
+      this.tuning[index] = list;
+      if (!this.banks) return;
       const now = this.ctx.currentTime;
       list.forEach((n, i) => {
-        this.filters[i].frequency.setTargetAtTime(n.f, now, 0.03);
-        this.filters[i].Q.setTargetAtTime(n.Q, now, 0.03);
+        const bq = this.banks[index].filters[i];
+        bq.frequency.setTargetAtTime(n.f, now, 0.03);
+        bq.Q.setTargetAtTime(n.Q, now, 0.03);
       });
     }
 
@@ -180,6 +185,11 @@
         if (!this.ctx) this._emit({ loading: true });
         await this._init();
         if (this.ctx.state === 'suspended') await this.ctx.resume();
+        const wait = SETTLE - this.ctx.currentTime;   // first time only: let Alon's notches lock on
+        if (wait > 0) {
+          this._emit({ loading: true });
+          await new Promise((r) => setTimeout(r, wait * 1000));
+        }
         if (!this.voice) this._startVoice();
         this._select(node);
       } catch (err) {

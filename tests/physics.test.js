@@ -44,14 +44,32 @@ assert.ok(acErr < 1e-4, `formula vs ngspice |H| differs by ${acErr}`); passed++;
 
 // N parallel series-LC branches (audio demo slide)
 const MK = P.DEFAULTS.multiKey;
-const branches = P.multiNotchBranches(MK.freqs, MK.L, 0);
-MK.freqs.forEach((f) => close(P.multiNotchResponse(f, MK.R, branches).mag, 0, 1e-3, `|H(${f} Hz)|, 4 branches`));
+const set4 = P.multiKeySet(4);
+const branches = P.multiNotchBranches(set4.freqs, set4.L, 0);
+set4.freqs.forEach((f) => close(P.multiNotchResponse(f, set4.R, branches).mag, 0, 1e-3, `|H(${f} Hz)|, 4 branches`));
 const one = P.multiNotchBranches([1000], L, 0)[0];
 close(P.multiNotchResponse(200, R, [one]).mag, P.notchResponse(200, R, one.L, one.C).mag, 1e-12, 'one branch = single notch');
 let peakBetween = 0; // Foster: between two zeros of a lossless reactance there is a pole, so |H| reaches 1
-for (let f = 460; f < 890; f += 0.05) peakBetween = Math.max(peakBetween, P.multiNotchResponse(f, MK.R, branches.slice(0, 2)).mag);
+for (let f = 185; f < 315; f += 0.01) peakBetween = Math.max(peakBetween, P.multiNotchResponse(f, set4.R, branches.slice(0, 2)).mag);
 close(peakBetween, 1, 1e-3, 'parallel resonance between notches');
-const off = P.multiNotchBranches(MK.freqs, MK.L, MK.detune);
-assert.ok(P.multiNotchResponse(450, MK.R, off).mag > 0.3, 'wrong key (1% off) lets the 450 Hz tone through'); passed++;
+const off = P.multiNotchBranches(set4.freqs, set4.L, MK.detune);
+assert.ok(P.multiNotchResponse(520, set4.R, off).mag > 0.3, 'wrong key (1% off) lets the 520 Hz tone through'); passed++;
+
+// N = 50: keys every ~17 Hz from 120 to 950 Hz, R = 1 ohm so each notch is only 1.6 Hz wide
+const set50 = P.multiKeySet(50);
+assert.strictEqual(set50.freqs.length, 50); passed++;
+close(set50.freqs[0], 120, 1e-9, 'N = 50: first key');
+close(set50.freqs[49], 950, 1e-9, 'N = 50: last key');
+const br50 = P.multiNotchBranches(set50.freqs, set50.L, 0);
+set50.freqs.forEach((f) => close(P.multiNotchResponse(f, set50.R, br50).mag, 0, 1e-3, `|H(${f.toFixed(1)} Hz)|, 50 branches`));
+let minMid = 1; // halfway between two keys the voice must pass: the 50 notches don't overlap
+for (let i = 0; i < 49; i++) minMid = Math.min(minMid, P.multiNotchResponse((set50.freqs[i] + set50.freqs[i + 1]) / 2, set50.R, br50).mag);
+assert.ok(minMid > 0.95, `N = 50: |H| halfway between notches is ${minMid.toFixed(3)} (> 0.95)`); passed++;
+let pole50 = 0;
+for (let f = set50.freqs[0] + 0.5; f < set50.freqs[1] - 0.5; f += 0.002) pole50 = Math.max(pole50, P.multiNotchResponse(f, set50.R, br50).mag);
+close(pole50, 1, 1e-3, 'N = 50: parallel resonance between the first two notches');
+const off50 = P.multiNotchBranches(set50.freqs, set50.L, MK.detune);
+const leak50 = set50.freqs.reduce((s, f) => s + P.multiNotchResponse(f, set50.R, off50).mag, 0) / 50;
+assert.ok(leak50 > 0.5, `N = 50: wrong key lets the tones through (mean |H| = ${leak50.toFixed(2)})`); passed++;
 
 console.log(`All ${passed} physics checks passed (max |Vout - Vm| = ${maxErr.toFixed(3)} V).`);
