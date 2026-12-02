@@ -23,83 +23,81 @@
     <div class="meta">Linear Circuits and Systems · Tel Aviv University · Team: Name 1 · Name 2 · Name 3</div>
     <div class="title-wave"><canvas id="titleWave" aria-hidden="true"></canvas></div>
     <aside class="notes">
-      <p><b>0:15.</b> "We built an encryption scheme for analog signals using only linear elements. Alice hides a message inside a loud tone, and Bob removes the tone with a resonant circuit that only he knows how to tune."</p>
+      <p><b>0:15.</b> "We built an encryption scheme for analog signals using only linear elements. Yuval hides a message inside a loud tone, and Alon removes the tone with a resonant circuit that only Alon knows how to tune."</p>
     </aside>
   </section>
 
   <!-- ===================== 2. THE PROBLEM ===================== -->
   <section class="slide" data-title="The problem" data-time="0:25">
     <div class="kicker">The problem</div>
-    <h1>Alice talks to Bob. Eve listens to the wire.</h1>
+    <h1>Yuval talks to Alon. Bituach Leumi listens in.</h1>
     <div class="cards">
       <div class="card">
-        <div class="who"><div class="avatar" style="background:var(--key)">A</div><h2>Alice</h2></div>
-        <p>Has a message $v_m(t)$. Mixes it with a secret before sending.</p>
+        <div class="who"><div class="avatar" style="background:var(--key)">Y</div><h2>Yuval</h2></div>
+        <p>Sender. Has a message $v_m(t)$. Mixes it with a secret before sending.</p>
       </div>
       <div class="card">
-        <div class="who"><div class="avatar" style="background:var(--eve)">E</div><h2>Eve</h2></div>
-        <p>Probes the channel. Should see only an unintelligible signal.</p>
+        <div class="who"><div class="avatar avatar-wide" style="background:var(--eve)">BL</div><h2>Bituach Leumi</h2></div>
+        <p>Eavesdropper on the wire. Should hear only an unintelligible signal.</p>
       </div>
       <div class="card">
-        <div class="who"><div class="avatar" style="background:var(--bob)">B</div><h2>Bob</h2></div>
-        <p>Shares the same secret. Must recover $v_m(t)$ exactly.</p>
+        <div class="who"><div class="avatar" style="background:var(--bob)">A</div><h2>Alon</h2></div>
+        <p>Receiver. Shares the same secret. Must recover $v_m(t)$ exactly.</p>
       </div>
     </div>
     <div class="flow">
       <div class="node c-message">$v_m(t)$<small>message</small></div><div class="arrow">→</div>
-      <div class="node c-key">Alice adds a tone<small>$+\,A_k \sin(\omega_k t)$</small></div><div class="arrow">→</div>
-      <div class="node wire c-eve">Channel<small>Eve listens here</small></div><div class="arrow">→</div>
-      <div class="node c-bob">Bob's notch<small>removes $\omega_k$</small></div><div class="arrow">→</div>
+      <div class="node c-key">Yuval adds a tone<small>$+\,A_k \sin(\omega_k t)$</small></div><div class="arrow">→</div>
+      <div class="node wire c-eve">Channel<small>Bituach Leumi listens here</small></div><div class="arrow">→</div>
+      <div class="node c-bob">Alon's notch<small>removes $\omega_k$</small></div><div class="arrow">→</div>
       <div class="node c-message">$v_m(t)$<small>recovered</small></div>
     </div>
     <div class="callout"><strong>Symmetric</strong> = one shared key. In our circuit, the key is a single number: <strong class="c-key">a frequency $\omega_k$</strong>.<div class="small" style="font-size:26px;color:var(--muted);margin-top:8px">We quote it in hertz too: $\omega = 2\pi f$, so $f_k = 1\,\text{kHz} \;\Leftrightarrow\; \omega_k = 2\pi\cdot 1000 \approx 6283\ \text{rad/s}$.</div></div>
     <aside class="notes">
-      <p><b>0:25.</b> Introduce the three players. Symmetric encryption means Alice and Bob share the same secret. Our secret is one frequency. Rule of the game: only voltage sources, resistors, inductors and capacitors, so everything is linear.</p>
+      <p><b>0:25.</b> Introduce the three players. Symmetric encryption means Yuval and Alon share the same secret. Our secret is one frequency. Rule of the game: only voltage sources, resistors, inductors and capacitors, so everything is linear.</p>
     </aside>
   </section>
 
   <!-- ===================== 3. WHY NOT THE SAME CIRCUIT ===================== -->
   <section class="slide" data-title="Why not the same circuit twice?" data-time="0:20">
     <div class="kicker">First idea</div>
-    <h1>Can Bob just run the <em>same</em> circuit again?</h1>
+    <h1>Can Alon just run the <em>same</em> circuit again?</h1>
     <div class="two-col body-center">
       <div>
-        <p>If Alice's circuit is $H(s)$ and Bob uses an identical copy:</p>
-        <div class="math-big">$$V_{\text{Bob}}(s) = H(s)\,H(s)\,V_m(s) = H^2(s)\,V_m(s)$$</div>
+        <p>If Yuval's circuit is $H(s)$ and Alon uses an identical copy:</p>
+        <div class="math-big">$$V_{\text{Alon}}(s) = H(s)\,H(s)\,V_m(s) = H^2(s)\,V_m(s)$$</div>
         <p>To get the message back we need $H^2(j\omega) = 1$ for every $\omega$.</p>
         <p>For a real LTI circuit that forces $H = \pm 1$, so <span class="verdict bad">nothing gets encrypted</span>.</p>
       </div>
       <div>
-        <h2>So Bob needs a <em>different</em> circuit</h2>
+        <h2>So Alon needs a <em>different</em> circuit</h2>
         <ul class="points">
-          <li><span class="c-key">Alice <strong>adds</strong></span> a loud key tone (KVL).</li>
-          <li><span class="c-bob">Bob <strong>filters</strong></span> it out with a resonant notch tuned to $f_k$.</li>
+          <li><span class="c-key">Yuval <strong>adds</strong></span> a loud key tone (KVL).</li>
+          <li><span class="c-bob">Alon <strong>filters</strong></span> it out with a resonant notch tuned to $f_k$.</li>
           <li>Linearity (superposition) lets us analyse the message and the key <strong>separately</strong>.</li>
         </ul>
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:20.</b> Our original idea was to pass the signal through the same circuit twice. It cannot work for an LTI system: two passes give H squared, and H squared equals one only for the trivial H = plus or minus one. That's why Bob's circuit is the "inverse" of Alice's operation, not a copy.</p>
+      <p><b>0:20.</b> Our original idea was to pass the signal through the same circuit twice. It cannot work for an LTI system: two passes give H squared, and H squared equals one only for the trivial H = plus or minus one. That's why Alon's circuit is the "inverse" of Yuval's operation, not a copy.</p>
     </aside>
   </section>
 
   <!-- ===================== 4. THE CIRCUIT ===================== -->
   <section class="slide" data-title="The circuit" data-time="0:30">
     <div class="kicker">The circuit</div>
-    <h1>Three sources in series, then an RLC notch</h1>
+    <h1>Two sources in series, then an RLC notch</h1>
     <div class="circuit-wrap">
-      <svg class="schematic" viewBox="0 0 680 330" role="img" aria-label="Alice stacks key and message sources in series; Bob has a series resistor feeding a series LC branch to ground; Eve probes the channel">
+      <svg class="schematic" viewBox="0 0 680 330" role="img" aria-label="Yuval puts the key source and the message source in series; Alon has a series resistor feeding a series LC branch to ground; Bituach Leumi probes the channel">
         <rect class="box" x="20" y="34" width="290" height="262" rx="12"/>
-        <text class="boxtitle" x="298" y="58" text-anchor="end">Alice (encrypt)</text>
+        <text class="boxtitle" x="298" y="58" text-anchor="end">Yuval (encrypt)</text>
         <rect class="box" x="380" y="34" width="280" height="262" rx="12"/>
-        <text class="boxtitle" x="648" y="286" text-anchor="end">Bob (decrypt)</text>
-        <circle class="wire src-key" cx="100" cy="122" r="17"/>
-        <path class="wire src-key" d="M91 122 q4.5 -8 9 0 q4.5 8 9 0"/>
-        <circle class="wire src-msg" cx="100" cy="192" r="17"/>
-        <path class="wire src-msg" d="M91 192 q4.5 -8 9 0 q4.5 8 9 0"/>
-        <circle class="wire src-msg" cx="100" cy="252" r="17"/>
-        <path class="wire src-msg" d="M91 252 q4.5 -8 9 0 q4.5 8 9 0"/>
-        <path class="wire" d="M100 139 V175 M100 209 V235 M100 269 V280"/>
+        <text class="boxtitle" x="648" y="286" text-anchor="end">Alon (decrypt)</text>
+        <circle class="wire src-key" cx="100" cy="132" r="17"/>
+        <path class="wire src-key" d="M91 132 q4.5 -8 9 0 q4.5 8 9 0"/>
+        <circle class="wire src-msg" cx="100" cy="222" r="17"/>
+        <path class="wire src-msg" d="M89 222 q2.75 -9 5.5 0 q2.75 9 5.5 0 q2.75 -9 5.5 0 q2.75 9 5.5 0"/>
+        <path class="wire" d="M100 105 V115 M100 149 V205 M100 239 V280"/>
         <path class="wire" d="M88 280 H112 M92 285 H108 M97 290 H103"/>
         <path class="wire" d="M100 105 V90 H410"/>
         <path class="wire" d="M410 90 l5 -7 l10 14 l10 -14 l10 14 l10 -14 l5 7"/>
@@ -114,36 +112,35 @@
         <path class="wire" d="M488 214 H512 M492 219 H508 M497 224 H503"/>
         <circle cx="500" cy="90" r="3.5" fill="currentColor"/>
         <circle cx="340" cy="90" r="3.5" class="eve"/>
-        <text x="80" y="106" class="lbl">+</text>
-        <text x="124" y="114" class="lbl" style="fill:var(--key)">V<tspan baseline-shift="sub" font-size="12">k</tspan></text>
-        <text x="124" y="141" style="fill:var(--key)">key · 1 kHz · 10 V</text>
-        <text x="124" y="184" class="lbl" style="fill:var(--message)">V<tspan baseline-shift="sub" font-size="12">m1</tspan></text>
-        <text x="124" y="211" style="fill:var(--message)">200 Hz · 1 V</text>
-        <text x="124" y="244" class="lbl" style="fill:var(--message)">V<tspan baseline-shift="sub" font-size="12">m2</tspan></text>
-        <text x="124" y="271" style="fill:var(--message)">2 kHz · 1 V</text>
+        <text x="80" y="116" class="lbl">+</text>
+        <text x="124" y="125" class="lbl" style="fill:var(--key)">V<tspan baseline-shift="sub" font-size="12">k</tspan></text>
+        <text x="124" y="150" style="fill:var(--key)">key · 1 kHz · 10 V</text>
+        <text x="124" y="215" class="lbl" style="fill:var(--message)">V<tspan baseline-shift="sub" font-size="12">m</tspan></text>
+        <text x="124" y="240" style="fill:var(--message)">message · 200 Hz + 2 kHz</text>
+        <text x="124" y="259" style="fill:var(--message)">1 V each tone</text>
         <text x="435" y="74" class="lbl" text-anchor="middle">R</text>
         <text x="516" y="141" class="lbl">L</text>
         <text x="524" y="192" class="lbl">C</text>
         <text x="585" y="74" class="lbl" text-anchor="middle" style="fill:var(--bob)">V<tspan baseline-shift="sub" font-size="12">out</tspan></text>
         <line x1="340" y1="96" x2="340" y2="300" class="eve-line"/>
-        <text x="340" y="318" text-anchor="middle" class="lbl" style="fill:var(--eve)">Eve probes V<tspan baseline-shift="sub" font-size="12">ch</tspan></text>
+        <text x="340" y="318" text-anchor="middle" class="lbl" style="fill:var(--eve)">Bituach Leumi probes V<tspan baseline-shift="sub" font-size="12">ch</tspan></text>
       </svg>
       <div class="eq-panel">
-        <div class="math-block"><span class="c-key">Alice</span>, KVL:<br>$V_{ch} = V_m + V_k$</div>
-        <div class="math-block"><span class="c-bob">Bob</span>, voltage divider:<br>$H(s) = \dfrac{s^2LC + 1}{s^2LC + sRC + 1}$</div>
+        <div class="math-block"><span class="c-key">Yuval</span>, KVL:<br>$V_{ch} = V_m + V_k$</div>
+        <div class="math-block"><span class="c-bob">Alon</span>, voltage divider:<br>$H(s) = \dfrac{s^2LC + 1}{s^2LC + sRC + 1}$</div>
         <div class="math-block">Zero at resonance:<br>$\omega_0 = \dfrac{1}{\sqrt{LC}} = \omega_k$</div>
         <div class="math-block" style="font-size:28px;color:var(--muted)">$\omega = 2\pi f$: &nbsp;1 kHz $\approx 6283$ rad/s</div>
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:30.</b> Reminder for the audience: the schematic labels are in hertz, and $\omega = 2\pi f$. Alice: three ideal sources in series. KVL simply adds them, so the channel carries message plus key. Bob: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency.</p>
+      <p><b>0:30.</b> Reminder for the audience: the schematic labels are in hertz, and $\omega = 2\pi f$. Yuval: two ideal sources in series, the key $V_k$ and the message $V_m$ (a 200 Hz + 2 kHz test signal). KVL simply adds them, so the channel carries message plus key. Alon: R on top, a series LC branch on the bottom, output across LC. Divider gives this H(s). The numerator vanishes at omega-zero = 1 over root LC. We choose L and C so that this is exactly the key frequency.</p>
     </aside>
   </section>
 
   <!-- ===================== 5. ENCRYPT ===================== -->
-  <section class="slide" data-title="Encryption: what Eve sees" data-time="0:30">
+  <section class="slide" data-title="Encryption: what Bituach Leumi sees" data-time="0:30">
     <div class="kicker">Encryption</div>
-    <h1>What Eve sees on the wire</h1>
+    <h1>What Bituach Leumi sees on the wire</h1>
     <div class="demo">
       <div class="plot-area">
         <div class="legend">
@@ -153,7 +150,7 @@
         <div class="plot-box"><canvas id="encPlot" role="img" aria-label="Channel voltage versus time"></canvas></div>
       </div>
       <div class="panel">
-        <h3>Alice's knob</h3>
+        <h3>Yuval's knob</h3>
         <div class="control" style="--thumb:var(--key)">
           <label for="encAk"><span>Key amplitude $A_k$</span><output id="encAkOut">10 V</output></label>
           <input type="range" id="encAk" min="1" max="100" step="1" value="10">
@@ -165,29 +162,29 @@
         <div class="toggle-row">
           <button class="chip on" id="encShowMsg" type="button">Show hidden message</button>
         </div>
-        <div class="small">Superposition: $V_{ch}(t) = \sin(\omega_1 t) + \sin(\omega_2 t) + A_k\sin(\omega_k t)$, with $\omega = 2\pi f$ for 200&nbsp;Hz, 2&nbsp;kHz and 1&nbsp;kHz. Turn up $A_k$ and the message disappears into the tone.</div>
+        <div class="small">Superposition: $V_{ch} = V_m + V_k$ with $V_m = \sin(\omega_1 t) + \sin(\omega_2 t)$ (200&nbsp;Hz + 2&nbsp;kHz) and $V_k = A_k\sin(\omega_k t)$ (1&nbsp;kHz). Turn up $A_k$ and the message disappears into the tone.</div>
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:30.</b> Show Eve's view. Start with the message overlay on, then drag A<sub>k</sub> from 10 up to about 60 and turn the overlay off: the message is gone from the waveform. Point: Alice only <i>adds</i>, which is superposition and nothing more.</p>
+      <p><b>0:30.</b> Show Bituach Leumi's view. Start with the message overlay on, then drag A<sub>k</sub> from 10 up to about 60 and turn the overlay off: the message is gone from the waveform. Point: Yuval only <i>adds</i>, which is superposition and nothing more.</p>
     </aside>
   </section>
 
   <!-- ===================== 6. THE KEY: RESONANCE ===================== -->
   <section class="slide" data-title="The key: resonance" data-time="0:30">
     <div class="kicker">The key</div>
-    <h1>Bob's circuit removes exactly one frequency</h1>
+    <h1>Alon's circuit removes exactly one frequency</h1>
     <div class="demo">
       <div class="plot-area">
         <div class="legend">
           <span style="color:var(--ink)"><i class="swatch"></i>$\lvert H(f)\rvert$</span>
-          <span class="c-message"><i class="swatch dash"></i>message tones</span>
-          <span class="c-key"><i class="swatch dash"></i>Alice's key, 1 kHz</span>
+          <span class="c-message"><i class="swatch dash"></i>message $V_m$: 200 Hz, 2 kHz</span>
+          <span class="c-key"><i class="swatch dash"></i>Yuval's key, 1 kHz</span>
         </div>
         <div class="plot-box"><canvas id="bodePlot" role="img" aria-label="Magnitude of the notch filter transfer function versus frequency"></canvas></div>
       </div>
       <div class="panel" style="gap:10px">
-        <h3>Bob's components</h3>
+        <h3>Alon's components</h3>
         <div class="control"><label for="keyL"><span>$L$</span><output id="keyLOut"></output></label><input type="range" id="keyL" min="0" max="1000" step="1"></div>
         <div class="control"><label for="keyC"><span>$C$</span><output id="keyCOut"></output></label><input type="range" id="keyC" min="0" max="1000" step="1"></div>
         <div class="control"><label for="keyR"><span>$R$</span><output id="keyROut"></output></label><input type="range" id="keyR" min="0" max="1000" step="1"></div>
@@ -195,7 +192,7 @@
           <div class="readout"><div class="k">$\omega_0 = \frac{1}{\sqrt{LC}}$</div><div class="v" id="keyW0"></div><div class="k" id="keyF0" style="font-size:20px"></div></div>
           <div class="readout"><div class="k">$Q = \frac{1}{R}\sqrt{L/C}$</div><div class="v" id="keyQ"></div></div>
           <div class="readout"><div class="k">Notch width $\Delta f$</div><div class="v" id="keyBw"></div></div>
-          <div class="readout"><div class="k">Tone left at Bob</div><div class="v" id="keyLeak"></div></div>
+          <div class="readout"><div class="k">Tone left at Alon</div><div class="v" id="keyLeak"></div></div>
         </div>
         <button class="chip" id="keyReset" type="button">Reset to design values</button>
       </div>
@@ -212,16 +209,16 @@
     <div class="demo">
       <div class="plot-area">
         <div class="legend">
-          <span class="c-bob"><i class="swatch"></i>Bob's output $V_{out}(t)$</span>
+          <span class="c-bob"><i class="swatch"></i>Alon's output $V_{out}(t)$</span>
           <span class="c-message"><i class="swatch dash"></i>original message $V_m(t)$</span>
         </div>
-        <div class="plot-box"><canvas id="decPlot" role="img" aria-label="Bob's output versus the original message over time"></canvas></div>
+        <div class="plot-box"><canvas id="decPlot" role="img" aria-label="Alon's output versus the original message over time"></canvas></div>
       </div>
       <div class="panel">
         <h3>Wrong-key test</h3>
-        <div class="small" style="margin-top:-8px">Bob's notch stays at 1&nbsp;kHz.</div>
+        <div class="small" style="margin-top:-8px">Alon's notch stays at 1&nbsp;kHz.</div>
         <div class="control" style="--thumb:var(--key)">
-          <label for="decFk"><span>Alice's key $f_k$</span><output id="decFkOut">1000 Hz</output></label>
+          <label for="decFk"><span>Yuval's key $f_k$</span><output id="decFkOut">1000 Hz</output></label>
           <input type="range" id="decFk" min="900" max="1100" step="1" value="1000">
           <div class="small" id="decWk" style="text-align:right"></div>
         </div>
@@ -248,10 +245,10 @@
       <div class="plot-stack">
         <div class="plot-area">
           <div class="legend">
-            <span class="c-bob"><i class="swatch"></i>ngspice: Bob's output $V_{out}(t)$</span>
+            <span class="c-bob"><i class="swatch"></i>ngspice: Alon's output $V_{out}(t)$</span>
             <span class="c-message"><i class="swatch dash"></i>message $V_m(t)$</span>
           </div>
-          <div class="plot-box"><canvas id="spiceTran" role="img" aria-label="ngspice transient simulation of Bob's output from switch-on to 20 milliseconds"></canvas></div>
+          <div class="plot-box"><canvas id="spiceTran" role="img" aria-label="ngspice transient simulation of Alon's output from switch-on to 20 milliseconds"></canvas></div>
         </div>
         <div class="plot-area">
           <div class="legend">
@@ -281,39 +278,96 @@
   <!-- ===================== 9. LIMITATIONS ===================== -->
   <section class="slide" data-title="Limitations" data-time="0:20">
     <div class="kicker">Honest limitations</div>
-    <h1>What a smarter Eve would do</h1>
+    <h1>What a smarter Bituach Leumi would do</h1>
     <div class="demo">
       <div class="plot-area">
         <div class="legend">
-          <span class="c-message"><i class="swatch"></i>message lines</span>
+          <span class="c-message"><i class="swatch"></i>message $V_m$ (2 lines)</span>
           <span class="c-key"><i class="swatch"></i>key line</span>
         </div>
-        <div class="plot-box"><canvas id="specPlot" role="img" aria-label="Amplitude spectrum of the signal seen by Eve or by Bob"></canvas></div>
+        <div class="plot-box"><canvas id="specPlot" role="img" aria-label="Amplitude spectrum of the signal seen by Bituach Leumi or by Alon"></canvas></div>
       </div>
       <div class="panel">
         <h3>Amplitude spectrum</h3>
         <div class="toggle-row">
-          <button class="chip on" id="specEve" type="button">Eve's channel</button>
-          <button class="chip" id="specBob" type="button">Bob's output</button>
+          <button class="chip on" id="specEve" type="button">Bituach Leumi (wire)</button>
+          <button class="chip" id="specBob" type="button">Alon (output)</button>
         </div>
         <ul class="points small" style="font-size:25px">
-          <li>A spectrum analyzer shows one huge line, so Eve can find $f_k$ and build her own notch. Linear masking is <strong>weak cryptography</strong>.</li>
+          <li>A spectrum analyzer shows one huge line, so Bituach Leumi can find $f_k$ and build its own notch. Linear masking is <strong>weak cryptography</strong>.</li>
           <li>The notch is <strong>amplitude-blind</strong> (homogeneity): any $A_k$ is removed.</li>
           <li>Real parts have ±5% tolerance, which shifts $\omega_0$, but slide 7 showed the key must match to about 0.1%.</li>
         </ul>
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:20.</b> Be honest: in the time domain the message is hidden, but in the frequency domain the key is a giant spike. Toggle to Bob's output: the key line is gone and the message lines are almost unchanged. Real systems hide the key better (spread-spectrum, chaotic carriers), but those need nonlinear parts, outside our course.</p>
+      <p><b>0:20.</b> Be honest: in the time domain the message is hidden, but in the frequency domain the key is a giant spike. Toggle to Alon's output: the key line is gone and the message lines are almost unchanged. Real systems hide the key better (spread-spectrum, chaotic carriers), but those need nonlinear parts, outside our course.</p>
     </aside>
   </section>
 
-  <!-- ===================== 10. TAKEAWAYS ===================== -->
+  <!-- ===================== 10. N KEYS, N NOTCHES: LIVE AUDIO ===================== -->
+  <section class="slide nkey" data-title="N keys, N notches: live audio" data-time="0:40" id="listenSlide">
+    <div class="kicker">Scaling up · live audio</div>
+    <h1>One tone can't hide a voice. N tones can.</h1>
+    <div class="nkey-demo">
+      <div class="listen-wrap" id="listenWrap">
+        <svg class="schematic listen-svg" id="nkeySvg" role="img" aria-label="Yuval: N key sources and the voice source in series. Bituach Leumi probes the wire. Alon: a series resistor, then N series-LC branches in parallel to ground. Three play buttons sit on the three nodes."></svg>
+        <button class="node-play" type="button" data-node="1" style="--c:var(--message)" aria-pressed="false">
+          <span class="ico"></span><span class="txt"><b>1 · Yuval</b><small>$V_m$ · clean voice</small></span>
+        </button>
+        <button class="node-play" type="button" data-node="2" style="--c:var(--eve)" aria-pressed="false">
+          <span class="ico"></span><span class="txt"><b>2 · Bituach Leumi</b><small>$V_{ch}$ · masked wire</small></span>
+        </button>
+        <button class="node-play" type="button" data-node="3" style="--c:var(--bob)" aria-pressed="false">
+          <span class="ico"></span><span class="txt"><b>3 · Alon</b><small>$V_{out}$ · recovered</small></span>
+        </button>
+      </div>
+      <div class="plot-area">
+        <div class="legend">
+          <span class="c-bob"><i class="swatch"></i>Alon's circuit $\lvert H(f)\rvert$</span>
+          <span class="c-key"><i class="swatch dash"></i>Yuval's key tones</span>
+          <span class="nkey-note">every branch: $Q = \omega_i L_i / R = 10$, $R = 10\,\Omega$</span>
+        </div>
+        <div class="plot-box"><canvas id="nkeyPlot" role="img" aria-label="Magnitude of Alon's N-branch notch filter versus frequency, with Yuval's key frequencies marked"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Yuval's key</h3>
+        <div class="control">
+          <label><span>Key tones $N$</span><output id="nkeyNOut">N = 1</output></label>
+          <div class="nseg" id="nkeyNSeg" role="group" aria-label="Number of key tones N">
+            <button type="button" data-n="1" aria-pressed="true">1</button>
+            <button type="button" data-n="2" aria-pressed="false">2</button>
+            <button type="button" data-n="3" aria-pressed="false">3</button>
+            <button type="button" data-n="4" aria-pressed="false">4</button>
+            <button type="button" data-n="50" aria-pressed="false">50</button>
+          </div>
+        </div>
+        <div class="readouts">
+          <div class="readout" style="grid-column:1 / -1"><div class="k">Key frequencies</div><div class="v c-key" id="nkeyFreqs"></div></div>
+          <div class="readout"><div class="k">Each key tone</div><div class="v" id="nkeyEach"></div></div>
+          <div class="readout"><div class="k">Key left at Alon</div><div class="v" id="nkeyLeak"></div></div>
+        </div>
+        <button class="chip wrongkey" id="nkeyWrong" type="button" aria-pressed="false">Wrong key: Alon's notches 1% off</button>
+        <div class="status good" id="nkeyStatus"></div>
+        <div class="toggle-row">
+          <button class="chip" id="nkeyRepeat" type="button">Repeat</button>
+          <button class="chip" id="nkeyStop" type="button">Stop</button>
+          <span class="small listen-msg" id="nkeyMsg"></span>
+        </div>
+        <div class="small">Wire: voice 0.012 V, key tones 0.9/√N V each. Alon's output ×65.</div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p><b>0:40.</b> Turn the room audio up first. Back to the problem from slide 9: one key tone is easy to spot, and a single tone doesn't even hide a voice well. Start at <b>N = 1</b>. Click <b>2</b> (Bituach Leumi): the 350&nbsp;Hz tone is loud, but it covers only one pitch. Click <b>1</b> for the clean voice, then <b>3</b>: Alon's single LC branch removes the tone. Now press <b>2, 3, 4</b> in the N selector while node <b>2</b> plays (keyboard on this slide: number keys 1–4, and 5 for N = 50): each new key tone (350, 750, 1350, 2200&nbsp;Hz) covers more of the speech band at the same total loudness. Then jump to <b>N = 50</b>: 50 tones every ~60&nbsp;Hz from 250 to 3200&nbsp;Hz, the whole speech band, with random phases: a dense hum, and the voice (38&nbsp;dB below it) is gone. The schematic switches to textbook notation ($V_{k1}, V_{k2}, V_{k3}, \dots, V_{k50}$ and 50 LC branches in parallel), and the plot shows a comb of 50 notches. Every branch has $Q = 10$ (close to slide 6's 6.28), so each notch is $f_i/10$ wide. Still only R, L and C, so still linear. Click <b>3</b>: all 50 tones are gone and the voice is back and understandable, but hollow, like a phone line: at the top of the band the notches overlap and eat into the voice (the plot shows it). Click <b>1</b> to compare, and go back to <b>N = 1</b> for contrast: crystal clear. That's the trade-off: more key tones hide the voice better, but cost message bandwidth. Last, press <b>Wrong key</b>: Alon's notches are only 1% off, and the tones come straight back.</p>
+    </aside>
+  </section>
+
+  <!-- ===================== 11. TAKEAWAYS ===================== -->
   <section class="slide" data-title="Takeaways" data-time="0:05">
     <div class="kicker">Takeaways</div>
     <h1>Three ideas from the course, one circuit</h1>
     <div class="takeaways">
-      <div class="card"><h2 class="c-key">Superposition</h2><p>Alice encrypts by adding: $V_{ch} = V_m + V_k$. Bob can treat the message and the key separately.</p></div>
+      <div class="card"><h2 class="c-key">Superposition</h2><p>Yuval encrypts by adding: $V_{ch} = V_m + V_k$. Alon can treat the message and the key separately.</p></div>
       <div class="card"><h2 class="c-bob">Transfer function</h2><p>$H(s)$ has a zero at $\omega_0 = 1/\sqrt{LC}$. The key is a resonant frequency.</p></div>
       <div class="card"><h2 class="c-eve">Quality factor</h2><p>$Q$ trades message protection against how precisely the key must match.</p></div>
     </div>
@@ -358,8 +412,11 @@
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/katex/contrib/auto-render.min.js"></script>
 <script src="data/ngspice_results.js"></script>
+<script src="data/audio_clips.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/plot.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/schematic.js"></script>
 <script src="js/deck.js"></script>
 <script src="js/main.js"></script>
 </body>
