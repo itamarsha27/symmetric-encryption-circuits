@@ -42,4 +42,16 @@ let acErr = 0;
 ac.f.forEach((f, i) => { acErr = Math.max(acErr, Math.abs(P.notchResponse(f, R, L, C).mag - ac.mag[i])); });
 assert.ok(acErr < 1e-4, `formula vs ngspice |H| differs by ${acErr}`); passed++;
 
+// N parallel series-LC branches (audio demo slide)
+const MK = P.DEFAULTS.multiKey;
+const branches = P.multiNotchBranches(MK.freqs, MK.L, 0);
+MK.freqs.forEach((f) => close(P.multiNotchResponse(f, MK.R, branches).mag, 0, 1e-3, `|H(${f} Hz)|, 4 branches`));
+const one = P.multiNotchBranches([1000], L, 0)[0];
+close(P.multiNotchResponse(200, R, [one]).mag, P.notchResponse(200, R, one.L, one.C).mag, 1e-12, 'one branch = single notch');
+let peakBetween = 0; // Foster: between two zeros of a lossless reactance there is a pole, so |H| reaches 1
+for (let f = 460; f < 890; f += 0.05) peakBetween = Math.max(peakBetween, P.multiNotchResponse(f, MK.R, branches.slice(0, 2)).mag);
+close(peakBetween, 1, 1e-3, 'parallel resonance between notches');
+const off = P.multiNotchBranches(MK.freqs, MK.L, MK.detune);
+assert.ok(P.multiNotchResponse(450, MK.R, off).mag > 0.3, 'wrong key (1% off) lets the 450 Hz tone through'); passed++;
+
 console.log(`All ${passed} physics checks passed (max |Vout - Vm| = ${maxErr.toFixed(3)} V).`);

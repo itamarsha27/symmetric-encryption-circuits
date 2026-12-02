@@ -2,8 +2,9 @@
  * physics.js — circuit math for the notch-filter encryption demo.
  * Single source of truth for circuit values (CONTRACT.md, rule 8).
  *
- * Circuit: Alice = key source + message sources in series (KVL adds them).
- *          Bob   = R in series, output taken across a series L–C branch.
+ * Circuit: Yuval (sender)   = key source + message sources in series (KVL adds them).
+ *          Alon  (receiver) = R in series, output taken across a series L–C branch.
+ *          Bituach Leumi (eavesdropper) probes the channel between them.
  *          H(s)  = (s^2 LC + 1) / (s^2 LC + s RC + 1)
  */
 (function (root) {
@@ -18,6 +19,16 @@
       Object.freeze({ A: 1, f: 2000, phase: 0 }),
     ]),
     key: Object.freeze({ A: 10, f: 1000, phase: 0 }),
+    /* Audio demo (second-to-last slide): N key tones, N parallel series-LC branches after R. */
+    multiKey: Object.freeze({
+      freqs: Object.freeze([450, 900, 1500, 2400]), // Hz, key tones k1..k4
+      R: 10,            // ohm, Alon's series resistor
+      L: 100e-3,        // H, every branch; C_i = 1/(w_i^2 L) puts branch i's zero on key i
+      voicePeak: 0.06,  // voice amplitude on the wire
+      keysTotal: 0.9,   // sum of the N key-tone amplitudes on the wire (each = 0.9 / N)
+      outGain: 15,      // Alon's linear gain stage after the notches
+      detune: 0.01,     // "wrong key": Alon's notches 1% off Yuval's frequencies
+    }),
   });
 
   function resonantFrequency(L, C) {
@@ -101,10 +112,54 @@
     return Ak * notchResponse(fk, circuit.R, circuit.L, circuit.C).mag;
   }
 
+  /* ---------- N parallel LC branches (audio demo) ----------
+   * Alon: R in series, then N series-LC branches in parallel from the output node to ground.
+   * Branch i has reactance X_i = wL_i - 1/(wC_i); in parallel, 1/Z_p = sum 1/(jX_i), so Z_p = jX_p
+   * with X_p = 1 / sum(1/X_i). H = jX_p / (R + jX_p). Each branch shorts the output at its own
+   * resonance, so H has a zero at every f_i. Still only R, L, C: a linear circuit. */
+
+  /* Branches tuned to the first N key frequencies; detune > 0 mistunes every branch by that fraction. */
+  function multiNotchBranches(freqs, L, detune) {
+    return freqs.map((f) => {
+      const f0 = f * (1 + (detune || 0));
+      return { L, C: 1 / (Math.pow(TWO_PI * f0, 2) * L), f0 };
+    });
+  }
+
+  function multiNotchResponse(f, R, branches) {
+    if (f <= 0 || !branches.length) return { mag: 1, phase: 0 };
+    const w = TWO_PI * f;
+    let S = 0;
+    for (const b of branches) {
+      const X = w * b.L - 1 / (w * b.C);
+      if (X === 0) return { mag: 0, phase: 0 }; // this branch is a short circuit
+      S += 1 / X;
+    }
+    if (S === 0) return { mag: 1, phase: 0 };   // parallel resonance: branches look open
+    const Xp = 1 / S;
+    const mag = Math.abs(Xp) / Math.hypot(R, Xp);
+    const phase = (Xp > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.atan2(Xp, R);
+    return { mag, phase };
+  }
+
+  function multiBodeCurve(R, branches, fMin, fMax, n) {
+    const f = logspace(fMin, fMax, n);
+    for (const b of branches) { // sample each notch frequency exactly so every dip reaches 0
+      if (b.f0 <= fMin || b.f0 >= fMax) continue;
+      let k = 0;
+      while (k < n && f[k] < b.f0) k++;
+      if (k < n) f[k] = b.f0;
+    }
+    const mag = new Float64Array(n);
+    for (let i = 0; i < n; i++) mag[i] = multiNotchResponse(f[i], R, branches).mag;
+    return { f, mag };
+  }
+
   const Physics = {
     DEFAULTS, TWO_PI,
     resonantFrequency, qualityFactor, notchBandwidth, notchResponse,
     signalAt, channelWave, bobWave, bodeCurve, leakage, linspace, logspace,
+    multiNotchBranches, multiNotchResponse, multiBodeCurve,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Physics;
