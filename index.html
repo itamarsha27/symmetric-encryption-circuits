@@ -326,7 +326,7 @@
         <div class="legend">
           <span class="c-bob"><i class="swatch"></i>Alon's circuit $\lvert H(f)\rvert$</span>
           <span class="c-key"><i class="swatch dash"></i>Yuval's key tones</span>
-          <span class="nkey-note">branch $i$: $L = 100\,$mH, $C_i = 1/(\omega_i^2 L)$, <span id="nkeyR">R = 10 Ω</span></span>
+          <span class="nkey-note">every branch: $Q = \omega_i L_i / R = 10$, $R = 10\,\Omega$</span>
         </div>
         <div class="plot-box"><canvas id="nkeyPlot" role="img" aria-label="Magnitude of Alon's N-branch notch filter versus frequency, with Yuval's key frequencies marked"></canvas></div>
       </div>
@@ -354,11 +354,11 @@
           <button class="chip" id="nkeyStop" type="button">Stop</button>
           <span class="small listen-msg" id="nkeyMsg"></span>
         </div>
-        <div class="small">Wire: voice 0.06 V, keys 0.90 V in total (each 0.90 / N). Alon's output ×15.</div>
+        <div class="small">Wire: voice 0.012 V, key tones 0.9/√N V each. Alon's output ×65.</div>
       </div>
     </div>
     <aside class="notes">
-      <p><b>0:40.</b> Turn the room audio up first. Back to the problem from slide 9: one key tone is easy to spot, and a single tone doesn't even hide a voice well. Start at <b>N = 1</b>. Click <b>2</b> (Bituach Leumi): the 180&nbsp;Hz tone is loud, but you can still make out words. Click <b>1</b> for the clean voice, then <b>3</b>: Alon's single LC branch removes the tone. Now press <b>2, 3, 4</b> in the N selector while node <b>2</b> plays (keyboard on this slide: number keys 1–4, and 5 for N = 50): each new key tone (180, 320, 520, 780&nbsp;Hz) adds another masker. Then jump to <b>N = 50</b>: 50 tones every 17&nbsp;Hz from 120 to 950&nbsp;Hz, a dense hum over the voice. The schematic switches to textbook notation ($V_{k1}, V_{k2}, V_{k3}, \dots, V_{k50}$ and 50 LC branches in parallel), and the plot shows a comb of 50 notches. To keep 50 notches from eating the voice, Alon uses $R = 1\,\Omega$, so each notch is only 1.6&nbsp;Hz wide. Still only R, L and C, so still linear. Click <b>3</b>: all 50 tones removed, voice back. Last, press <b>Wrong key</b>: Alon's notches are only 1% off, and the tones come straight back.</p>
+      <p><b>0:40.</b> Turn the room audio up first. Back to the problem from slide 9: one key tone is easy to spot, and a single tone doesn't even hide a voice well. Start at <b>N = 1</b>. Click <b>2</b> (Bituach Leumi): the 350&nbsp;Hz tone is loud, but it covers only one pitch. Click <b>1</b> for the clean voice, then <b>3</b>: Alon's single LC branch removes the tone. Now press <b>2, 3, 4</b> in the N selector while node <b>2</b> plays (keyboard on this slide: number keys 1–4, and 5 for N = 50): each new key tone (350, 750, 1350, 2200&nbsp;Hz) covers more of the speech band at the same total loudness. Then jump to <b>N = 50</b>: 50 tones every ~60&nbsp;Hz from 250 to 3200&nbsp;Hz, the whole speech band, with random phases: a dense hum, and the voice (38&nbsp;dB below it) is gone. The schematic switches to textbook notation ($V_{k1}, V_{k2}, V_{k3}, \dots, V_{k50}$ and 50 LC branches in parallel), and the plot shows a comb of 50 notches. Every branch has $Q = 10$ (close to slide 6's 6.28), so each notch is $f_i/10$ wide. Still only R, L and C, so still linear. Click <b>3</b>: all 50 tones are gone and the voice is back and understandable, but hollow, like a phone line: at the top of the band the notches overlap and eat into the voice (the plot shows it). Click <b>1</b> to compare, and go back to <b>N = 1</b> for contrast: crystal clear. That's the trade-off: more key tones hide the voice better, but cost message bandwidth. Last, press <b>Wrong key</b>: Alon's notches are only 1% off, and the tones come straight back.</p>
     </aside>
   </section>
 

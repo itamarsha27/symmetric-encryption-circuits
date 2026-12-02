@@ -55,20 +55,21 @@ Yuval adds $N$ key tones to his recorded voice, and Alon uses $N$ parallel $L_iC
 one notch per tone. Still only R, L, C, so still linear. The schematic, the $\lvert H(f)\rvert$ plot and the audio all follow the
 $N$ buttons `1 | 2 | 3 | 4 | 50` (keyboard on that slide: 1–4, and 5 for $N = 50$).
 
-| $N$ | Key frequencies | Alon's $R$ | Notch width $R/(2\pi L)$ |
+| $N$ | Key frequencies | Alon's branches | Notch width |
 |---|---|---|---|
-| 1–4 | first $N$ of 180, 320, 520, 780 Hz | 10 Ω | 16 Hz |
-| 50 | 120–950 Hz, evenly spaced (every 16.9 Hz) | 1 Ω | 1.6 Hz |
+| 1–4 | first $N$ of 350, 750, 1350, 2200 Hz | $Q = 10$, $R = 10\,\Omega$ | $f_i/10$ |
+| 50 | 250–3200 Hz (the speech band), evenly spaced, whole Hz (every 60–61 Hz) | $Q = 10$, $R = 10\,\Omega$ | $f_i/10$ (they overlap) |
 
-Every branch has $L = 100\,$mH and $C_i = 1/(\omega_i^2 L)$. For $N = 50$ the schematic uses textbook notation
-($V_{k1}, V_{k2}, V_{k3}, \dots, V_{k50}$ and branches 1, 2, 3, ⋯, 50) and the plot shows a comb of 50 notches. The smaller $R$ keeps
-the 50 notches narrow enough not to overlap, so the voice between them survives.
+Every branch has $Q = \omega_i L_i / R = 10$ (close to slide 6's 6.28), i.e. $L_i = QR/\omega_i$, $C_i = 1/(QR\omega_i)$. For $N = 50$ the schematic uses textbook notation
+($V_{k1}, V_{k2}, V_{k3}, \dots, V_{k50}$ and branches 1, 2, 3, ⋯, 50) and the plot shows a comb of 50 notches. At $N = 50$ the notches overlap in the upper
+speech band, so Alon's recovered voice sounds hollow (still understandable): the trade-off between hiding the voice and keeping its bandwidth.
 
 - Click **1** (Yuval: clean voice), **2** (Bituach Leumi: the wire) or **3** (Alon: recovered voice). Switching nodes keeps the playback position.
-- Levels on the wire: voice peak 0.06, key tones 0.90 in total (0.90/N each). With $N = 1$ some speech still bleeds through; more tones mask more of it, and $N = 50$ is a dense low hum.
-- Alon's output: $N$ cascaded notch biquads (one per branch: $f_i$ and $Q_i = \sqrt{L/C_i}/R$), then a linear ×15 gain. Node 1 uses the same ×15 so 1 and 3 can be compared.
-- The audio engine keeps one bank (tones + notches) per $N$ running, so every notch is already settled; choosing $N$ crossfades between banks. (A 1.6 Hz notch needs about a second to settle, and ×15 would make live retuning audible.) Entering the slide warms the banks up.
-- **Wrong key** detunes all of Alon's branches by 1%: the tones come back. A speaker-protection soft limiter (exactly linear below 0.92 of full scale, so the recovered voice is untouched) keeps that from blasting the room.
+- Levels on the wire: voice peak 0.012 (38 dB below the key), each key tone $0.9/\sqrt{N}$, so the key is equally loud (RMS 0.64) for every $N$ and more tones cover more of the speech band. Tones get random (seeded) phases so they never line up into spikes; $N = 50$ is a dense hum over the whole speech band.
+- Node 2 plays the raw wire (voice + keys, no notches). Node 3 plays that same wire through Alon's exact circuit, then a linear ×65 gain (voice peak 0.78). The circuit is played exactly: `multiNotchSections` finds the poles of the parallel-branch $H(s)$ and splits it into $N$ second-order sections, one zero pair on each key, so what you hear is the plotted $\lvert H(f)\rvert$ (a chain of independent notches would instead wipe out most of the band at $N = 50$). Node 1 uses the same ×65 so 1 and 3 can be compared.
+- The audio engine keeps one bank per $N$ running (tones, wire, and two filter chains: right key and wrong key), so every notch is already settled; choosing $N$ or toggling the wrong key just crossfades. Entering the slide warms the banks up.
+- Precision: the key is ~50 dB above the voice and Alon amplifies ×65, so the key must cancel to about −100 dB. The key tones are exact double-precision sines looped from a 1-second buffer (whole-Hz frequencies loop seamlessly), and the sections are double-precision `IIRFilterNode`s. (`OscillatorNode`s and chained `BiquadFilterNode`s each left an audible residue.) Measured key residue at Alon after ×65: below 0.0001.
+- **Wrong key** detunes all of Alon's branches by 1%: the tones come back. A speaker-protection soft limiter (ceiling 0.95, exactly linear below 0.85, so the recovered voice is untouched) on nodes 2 and 3 keeps the loud wire and the wrong key from blasting the room. It sits after the circuit: Alon always receives the exact, unclipped wire.
 - Turn the room audio up before the talk.
 
 ## Editing

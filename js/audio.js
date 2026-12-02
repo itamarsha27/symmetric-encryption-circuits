@@ -1,33 +1,58 @@
 /*
  * audio.js — live audio for the "N keys, N notches" demo (Web Audio API).
  *
- *   node 1  V_m    Yuval's recorded voice (played through the same x15 listening gain as node 3,
+ *   node 1  V_m    Yuval's recorded voice (played through the same x65 listening gain as node 3,
  *                  so 1 and 3 can be compared at equal loudness)
- *   node 2  V_ch   the wire: voice (peak 0.06) + N synthesized key tones (amplitudes sum to 0.90)
- *   node 3  V_out  the wire through N cascaded notches (one per LC branch), then a linear x15 gain
+ *   node 2  V_ch   the wire: voice (peak 0.012) + N synthesized key tones (0.9/sqrt(N) each, random
+ *                  phases), with NO notches
+ *   node 3  V_out  exactly that same wire through Alon's circuit (R, then N parallel LC branches with
+ *                  Q = 10), then a linear x65 gain
  *
- * One "bank" per choice of N (1, 2, 3, 4, 50): its own key oscillators, its own wire and its own chain
- * of notches. All banks run all the time, so every notch is already locked onto its tones; picking N
- * crossfades between banks. (Retuning one bank live would not work for N = 50: those notches are
- * 1.6 Hz wide and need about a second to settle, and the x15 gain would make the settling audible.)
- * All three nodes also run at once; a click only picks which one is audible, so you can jump between
- * nodes without losing the playback position.
+ * Alon's circuit is played exactly, not approximated by independent notches: Physics.multiNotchSections
+ * finds the poles of the parallel-branch H(s) and splits it into N second-order sections, one zero pair
+ * on each key tone (see physics.js). That matters at N = 50: the Q = 10 notches overlap, and a chain of
+ * independent notches would wipe out most of the speech band, while the real circuit climbs back to
+ * |H| = 1 between every two notches (a comb). What you hear is the |H(f)| curve on the slide.
  *
- * Notch i is Web Audio's 'notch' biquad: the bilinear transform (pre-warped at f0) of
- * (s^2 + w0^2)/(s^2 + (w0/Q)s + w0^2), i.e. branch i's own H(s) with w0 = 1/sqrt(L C_i), Q = sqrt(L/C_i)/R.
- * With narrow notches that don't overlap, the cascade matches the parallel-branch circuit closely.
+ * One "bank" per choice of N (1, 2, 3, 4, 50): its own key tones, its own wire and two filter chains
+ * (Alon with the right key, and Alon with the wrong key). All banks and chains run all the time, so every
+ * filter is already settled; picking N or toggling the wrong key just crossfades, with no transient for
+ * the x65 gain to amplify. All three nodes also run at once; a click only picks which one is audible, so
+ * you can jump between nodes without losing the playback position.
+ *
+ * Precision matters here: the key is ~50 dB louder than the voice and Alon amplifies x65, so the circuit
+ * must cancel the key to about -100 dB. Two things make that possible:
+ *  - the key tones are exact sines computed here in double precision (random phases) and looped from a
+ *    1-second buffer; the frequencies are whole Hz, so the loop is seamless. (OscillatorNode's
+ *    table-based sines leave a residue the notches can't remove.)
+ *  - each section is an IIRFilterNode (double precision). (Chained BiquadFilterNodes leave a rounding
+ *    residue that x65 makes audible.)
  *
  * Everything is linear (gains, sums, filters), with one exception that is NOT part of the model:
- * a speaker-protection soft limiter after node 3. It is exactly linear below 0.92 of full scale,
- * so the recovered voice passes untouched; it only acts when a wrong key lets the tones through x15.
+ * a speaker-protection soft limiter (ceiling 0.95) on what nodes 2 and 3 send to the speakers. It sits
+ * after the circuit, never on the wire Alon receives: clipping the wire itself would create new
+ * frequencies that no notch could remove. It is exactly linear below 0.85, so the recovered voice
+ * (peak 0.78) passes untouched; it acts on the loud wire (node 2) and on a wrong key at node 3.
  */
 (function (root) {
   'use strict';
 
   const RAMP = 0.015;       // s, click-free switching between nodes
   const XFADE = 0.25;       // s, crossfade between banks when N changes
-  const SETTLE = 1.5;       // s of audio time before the first sound: > 6 x the slowest notch settling (0.2 s)
-  const GOLDEN = 0.6180339887;
+  const SETTLE = 1.5;       // s of audio time before the first sound: > 10 x the slowest pole's settling (0.15 s)
+  const KNEE = 0.85;        // speaker protection: linear below this, smooth approach to the ceiling above
+  const PHASE_SEED = 20261202;
+
+  /* Small seeded random generator (mulberry32): random-looking key phases, but the same every run. */
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
 
   function b64ToArrayBuffer(b64) {
     const bin = atob(b64);
@@ -36,27 +61,28 @@
     return bytes.buffer;
   }
 
-  /* Soft limiter curve: identity for |x| <= knee, smooth approach to 1 above it. Input pre-scaled by 1/span. */
-  function protectionCurve(span, knee) {
-    const n = 8193, curve = new Float32Array(n);
+  /* Soft limiter curve: identity for |x| <= knee, smooth approach to `ceil` above it. Input pre-scaled by 1/span. */
+  function protectionCurve(span, knee, ceil) {
+    const n = 65537, curve = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const x = span * (2 * i / (n - 1) - 1), a = Math.abs(x);
-      const y = a <= knee ? a : knee + (1 - knee) * Math.tanh((a - knee) / (1 - knee));
+      const y = a <= knee ? a : knee + (ceil - knee) * Math.tanh((a - knee) / (ceil - knee));
       curve[i] = Math.sign(x) * y;
     }
     return curve;
   }
 
   class CircuitAudio {
-    /* cfg: { sets: [{ N, freqs }], voicePeak, keysTotal, outGain }
-       tuning: one [{f, Q}] list per set (Alon's notches), from setNotches(). */
+    /* cfg: { sets: [{ N, freqs, amp, R, right, wrong }], voicePeak, outGain, ceiling }
+         freqs: whole Hz; amp: each key tone's amplitude; R: Alon's resistor;
+         right / wrong: Alon's LC branches [{L, C, f0}] (tuned to the key, or 1% off) */
     constructor(cfg) {
       this.cfg = cfg;
       this.ctx = null;
       this.node = 0;            // 0 = stopped, else 1..3
       this.loop = false;
       this.active = 0;          // index into cfg.sets
-      this.tuning = cfg.sets.map((s) => s.freqs.map((f) => ({ f, Q: 30 })));
+      this.wrong = false;
       this.voice = null;
       this.onState = null;
       this._loading = null;
@@ -78,51 +104,61 @@
         const data = this.voiceBuf.getChannelData(0);
         let peak = 0;
         for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
-        const { voicePeak, keysTotal, outGain, sets } = this.cfg;
+        const { voicePeak, outGain, ceiling, sets } = this.cfg;
 
         const gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
-        this.vm = gain(voicePeak / peak);           // V_m, peak 0.06
+        this.vm = gain(voicePeak / peak);           // V_m, peak 0.012
         const monitor = gain(outGain);              // node 1 listening gain
         this.vm.connect(monitor);
+        // speaker protection (after the circuit, see the header): node 2's wire and node 3's output
+        const limiter = (span) => {
+          const pre = gain(1 / span), shaper = ctx.createWaveShaper();
+          shaper.curve = protectionCurve(span, KNEE, ceiling);
+          pre.connect(shaper);
+          return { input: pre, output: shaper };
+        };
         const bus2 = gain(1), bus3 = gain(1);
-        const span = 16, pre = gain(1 / span), shaper = ctx.createWaveShaper();
-        shaper.curve = protectionCurve(span, 0.92);
-        bus3.connect(pre); pre.connect(shaper);
+        const lim2 = limiter(8), lim3 = limiter(512);
+        bus2.connect(lim2.input); bus3.connect(lim3.input);
+
+        const sr = ctx.sampleRate;
+        // Alon's exact circuit as N double-precision second-order sections
+        const chain = (input, R, branches) => root.Physics.multiNotchSections(R, branches, sr)
+          .map((sec) => ctx.createIIRFilter(sec.b, sec.a))
+          .reduce((prev, f) => { prev.connect(f); return f; }, input);
 
         const t0 = ctx.currentTime + 0.05;
+        const rand = rng(PHASE_SEED);
         this.banks = sets.map((set, si) => {
+          // Yuval's N key tones: exact sines with random phases (so they never line up into a spike and
+          // sound like a dense, smooth hum), one second long, looped (whole-Hz frequencies loop seamlessly)
+          const keyBuf = ctx.createBuffer(1, sr, sr), k = keyBuf.getChannelData(0);
+          const acc = new Float64Array(sr);
+          set.freqs.forEach((f) => {
+            const w = 2 * Math.PI * f / sr, ph = 2 * Math.PI * rand();
+            for (let n = 0; n < sr; n++) acc[n] += set.amp * Math.sin(w * n + ph);
+          });
+          k.set(acc);
+          const keys = ctx.createBufferSource();
+          keys.buffer = keyBuf; keys.loop = true; keys.start(t0);
           const wire = gain(1);                     // V_ch = V_m + sum of key tones (KVL)
-          this.vm.connect(wire);
-          const each = keysTotal / set.N;
-          set.freqs.forEach((f, i) => {
-            const osc = ctx.createOscillator();
-            osc.frequency.value = f;
-            const g = gain(each);
-            osc.connect(g); g.connect(wire);
-            // spread the start phases (golden-ratio sequence) so 50 equally spaced tones sound like a
-            // dense hum instead of adding up to a sharp pulse 17 times a second
-            osc.start(t0 + (((i + 1) * GOLDEN) % 1) / f);
-          });
-          const filters = this.tuning[si].map((n) => {
-            const bq = ctx.createBiquadFilter();
-            bq.type = 'notch';
-            bq.frequency.value = n.f;
-            bq.Q.value = n.Q;
-            return bq;
-          });
-          filters.reduce((prev, bq) => { prev.connect(bq); return bq; }, wire);
-          const out = gain(outGain);                // Alon's linear x15
-          filters[filters.length - 1].connect(out);
+          this.vm.connect(wire); keys.connect(wire);
+          // Alon: his circuit then x65; one chain tuned to the right key, one 1% off (the wrong key)
+          const right = gain(this.wrong ? 0 : 1), wrong = gain(this.wrong ? 1 : 0);
+          chain(wire, set.R, set.right).connect(right);
+          chain(wire, set.R, set.wrong).connect(wrong);
+          const out = gain(outGain);                // Alon's linear x65
+          right.connect(out); wrong.connect(out);
           const tap2 = gain(si === this.active ? 1 : 0), tap3 = gain(si === this.active ? 1 : 0);
           wire.connect(tap2); tap2.connect(bus2);
           out.connect(tap3); tap3.connect(bus3);
-          return { filters, tap2, tap3 };
+          return { right, wrong, tap2, tap3 };
         });
 
         this.paths = [gain(0), gain(0), gain(0)];
         monitor.connect(this.paths[0]);
-        bus2.connect(this.paths[1]);
-        shaper.connect(this.paths[2]);
+        lim2.output.connect(this.paths[1]);         // node 2: the raw wire, no notches
+        lim3.output.connect(this.paths[2]);         // node 3: the same wire after the notches and x65
         this.paths.forEach((p) => p.connect(ctx.destination));
       })();
       return this._loading;
@@ -153,30 +189,25 @@
       this._emit({});
     }
 
+    _fade(param, to) {
+      const now = this.ctx.currentTime;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(param.value, now);
+      param.linearRampToValueAtTime(to, now + XFADE);
+    }
+
     /* Switch to key set `index` (crossfade wire and output to that bank). */
     setActive(index) {
       this.active = index;
       if (!this.banks) return;
-      const now = this.ctx.currentTime;
-      this.banks.forEach((b, i) => {
-        [b.tap2, b.tap3].forEach((t) => {
-          t.gain.cancelScheduledValues(now);
-          t.gain.setValueAtTime(t.gain.value, now);
-          t.gain.linearRampToValueAtTime(i === index ? 1 : 0, now + XFADE);
-        });
-      });
+      this.banks.forEach((b, i) => { this._fade(b.tap2.gain, i === index ? 1 : 0); this._fade(b.tap3.gain, i === index ? 1 : 0); });
     }
 
-    /* Alon's notch tuning for set `index`: [{f, Q}] (right key or detuned). */
-    setNotches(index, list) {
-      this.tuning[index] = list;
+    /* Alon uses the right key (false) or the wrong, 1%-off key (true). */
+    setWrong(on) {
+      this.wrong = on;
       if (!this.banks) return;
-      const now = this.ctx.currentTime;
-      list.forEach((n, i) => {
-        const bq = this.banks[index].filters[i];
-        bq.frequency.setTargetAtTime(n.f, now, 0.03);
-        bq.Q.setTargetAtTime(n.Q, now, 0.03);
-      });
+      this.banks.forEach((b) => { this._fade(b.right.gain, on ? 0 : 1); this._fade(b.wrong.gain, on ? 1 : 0); });
     }
 
     async toggle(node) {
