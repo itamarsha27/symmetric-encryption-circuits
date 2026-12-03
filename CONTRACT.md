@@ -23,8 +23,7 @@ If something here changes, update this file in the same commit.
 | D11 | Frequency notation | Equations use angular frequency $\omega$ (the course's notation). Values are shown in rad/s **and** Hz, with $\omega = 2\pi f$ stated on slides 2 and 4. | The course works in $\omega$; the simulator and sliders use Hz. |
 | D12 | Simulator evidence | Slide 8 shows **real ngspice output** (transient from switch-on, AC sweep) next to our formula, instead of a picture of the simulator schematic. | Shows what the steady-state formula can't (start-up transient) and proves the formula matches a circuit simulator. |
 | D13 | Live audio (slide 10) | Slides 4–7 stay on the single-tone circuit. Slide 10 scales it: $N \in \{1, 2, 3, 4, 50\}$ key tones in series with Yuval's recorded voice, and $N$ parallel series-$L_iC_i$ branches after $R$ at Alon (every branch $Q = \omega_i L_i/R = 10$, $R = 10\,\Omega$: $L_i = QR/\omega_i$, $C_i = 1/(QR\omega_i)$). $N = 1..4$: the first $N$ of 350, 750, 1350, 2200 Hz, notches $f_i/10$ wide. $N = 50$: 250–3200 Hz (the speech band) evenly spaced in whole Hz (~60 Hz apart); the $Q = 10$ notches overlap, so the recovered voice sounds hollow (the bandwidth trade-off); the schematic uses ellipsis notation ($V_{k1..k3}, \dots, V_{k50}$; branches 1–3, ⋯, 50). Wire levels: voice peak 0.012, each key tone $0.9/\sqrt{N}$ (same key RMS for every $N$), random seeded phases. Key tones are exact double-precision sines looped from a 1 s buffer; one pre-settled bank (keys, wire, right-key and wrong-key notch chains) per $N$ runs all the time; choosing $N$ or the wrong key crossfades. Node 2 = the raw wire; node 3 = the same wire through Alon's exact parallel-branch circuit (`multiNotchSections`: its poles found numerically, $H(s)$ split into $N$ double-precision `IIRFilterNode` sections with a zero pair on each key), then a linear ×65 gain. Nodes 2 and 3 go to the speakers through a soft limiter (ceiling 0.95, linear below 0.85) that is after the circuit, never on the wire Alon receives. The $\lvert H(f)\rvert$ plot uses the exact parallel-branch formula (`multiNotchResponse`); the digital sections match it within 0.05 (bilinear warping) and are exactly 0 on every key. The voice is embedded as base64 in `data/audio_clips.js`. | The climax: one tone is easy to spot and doesn't mask speech, $N$ tones do, and the circuit stays linear. Embedding keeps double-click / offline use working. |
-| D10 | Language | English. All slide text lives in `index.html` so it's easy to translate. | Can switch to Hebrew later. |
-
+| D14 | Secret-sharing multi-tone Morse (slide 11) | Yuval plays $N = 50$ tones, 400–3400 Hz evenly spaced (whole Hz). He and Alon share $K = 4$ key indices `[4, 17, 29, 43]` (645, 1441, 2176, 3033 Hz). The word TAU (`− ·− ··−`) is sent in Morse with 120 ms elements (dot 1, dash 3, 1 off inside a letter, 3 between letters, 4 off at each end: 29 elements, 3.48 s). In every element exactly 25 tones are on: a mark has all 4 key tones + 21 random decoys; a space has 0 or 1 random key tone (50/50) + decoys to 25. So the wire's loudness is flat and, over the clip, each tone is on about half the time. Alon: 4 series-$L_iC_i$ branches in parallel from the wire to $V_{out}$, $R_L = 10\,\Omega$ to ground, each $Q = \omega_i L_i / R_L = 30$ (the requested $Q = 15$ let neighbouring decoys, 61 Hz away, through so that marks and spaces overlapped). $\lvert H\rvert = 1$ on each key; 31 of the 46 decoys are below 0.2, the worst is 0.67. Right key: every mark's output power is above every space's (≈ 2.6× on average); wrong key `[9, 22, 33, 47]`: they overlap. Audio is pre-rendered by `voices/make_morse_tones.py` (exact 8-state circuit simulation, trapezoidal rule at 32 kHz with each resonance pre-warped; 16 kHz 16-bit WAVs) and embedded as base64 in `data/morse_audio.js`. The $\binom{N}{K}$ panel (N ∈ {20, 50, 100}, K 1–12) shows brute-force time at $10^9$ keys/s and says honestly that no search is needed: a key tone is on in every mark, so watching each tone over time exposes the key. | Shows a key the spectrum doesn't reveal, with only R, L, C at the receiver, and is honest about the timing leak. |\n
 ## 2. Rules the project must keep
 
 1. **Numbers match the simulator.** Physics functions must reproduce ngspice: $\lvert H(200\,\text{Hz})\rvert = 0.99945$, $\lvert H(2\,\text{kHz})\rvert = 0.99442$, $\lvert H(1\,\text{kHz})\rvert = 0$ (to $10^{-3}$). Checked by `tests/physics.test.js`.
@@ -33,7 +32,7 @@ If something here changes, update this file in the same commit.
 4. **Works offline.** No network requests at runtime.
 5. **Sliders can't break anything.** Inputs are clamped; every displayed number is rounded.
 6. **Clicker-friendly navigation.** → / Space / PageDown = next, ← / PageUp = previous, Home / End, F = fullscreen, N = speaker notes, D = dark/light theme, `#n` in the URL opens slide *n*.
-7. **4-minute budget.** 11 slides; each has speaker notes with a target time (targets currently add up to 4:30).
+7. **4-minute budget.** 12 slides; each has speaker notes with a target time (targets currently add up to 5:10, so trim slides 9–11 if time is short).
 8. **One source of truth.** Circuit values live in one object (`DEFAULTS` in `js/physics.js`).
 
 ## 3. Slide plan (target ≈ 4:00)
@@ -50,7 +49,8 @@ If something here changes, update this file in the same commit.
 | 8 | Checked in ngspice: real transient + AC sweep vs. formula | hover (pre-computed simulator data) | 0:20 |
 | 9 | Limitations: Bituach Leumi's spectrum, tolerances | spectrum toggle wire / output | 0:20 |
 | 10 | N keys, N notches: live audio | buttons $N$ = 1, 2, 3, 4, 50 (schematic, $\lvert H(f)\rvert$ and audio follow); play buttons on $V_m$, $V_{ch}$, $V_{out}$; wrong-key toggle | 0:40 |
-| 11 | Takeaways + thanks | none | 0:05 |
+| 11 | Secret sharing: 50 tones on the wire, 4 carry the Morse message | play buttons (wire, Alon right key, Alon wrong key); Spectrum / Time view; $N$ ∈ {20, 50, 100} and $K$ slider for $\binom{N}{K}$; Decode Morse → English | 0:40 |
+| 12 | Takeaways + thanks | none | 0:05 |
 
 ## 4. Key functions
 
@@ -71,6 +71,15 @@ If something here changes, update this file in the same commit.
 | `multiNotchBranches(freqs, R, Q, detune)` | key frequencies [Hz], Ω, branch $Q$, fractional mistuning | `[{L, C, f0}]`, one series-LC branch per key ($L = QR/\omega_0$, $C = 1/(QR\omega_0)$) |
 | `multiNotchSections(R, branches, fs)` | Ω, branches, sample rate | `[{b, a}]`: the exact circuit as $N$ digital second-order sections (for `IIRFilterNode`) |
 | `sectionsResponse(sections, f, fs)` | sections, frequency [Hz], sample rate | their $\lvert H\rvert$ at $f$ |
+| `morseFreqs(N, fMin, fMax)` | count, Hz, Hz | the $N$ tone frequencies, evenly spaced, whole Hz |
+| `morseUnits(text, pad)` | word, off elements at each end | `[bool]` one per dot-length element (true = mark) |
+| `morseDecode(units)` | `[bool]` | the letters (inverse of `morseUnits`) |
+| `bpfBranches(freqs, Q, RL)` | Hz list, $Q$, Ω | `[{f0, L, C}]`: one series LC per key, $L = QR_L/\omega_0$, $C = 1/(\omega_0^2 L)$ |
+| `bpfBankResponse(f, RL, branches)` | Hz, Ω, branches | $\lvert H\rvert$ of the parallel branches into $R_L$: $H = R_L Y/(1 + R_L Y)$ |
+| `bpfBankCurve(RL, branches, fMin, fMax, n)` | Ω, branches, Hz, Hz, points | `{f, mag}` (keys included exactly) |
+| `morseElementPower(schedule, freqs, RL, branches, A)` | on/off strings, Hz, Ω, branches, V | steady-state output power per element [V²] |
+| `toneDuty(schedule)` | on/off strings | fraction of elements each tone is on (its line height over the clip) |
+| `binomial(n, k)` | integers | exact $\binom{n}{k}$ as a BigInt |
 | `multiNotchResponse(f, R, branches)` | frequency [Hz], Ω, branches | `{mag, phase}` of R followed by the branches in parallel |
 | `multiBodeCurve(R, branches, fMin, fMax, n)` | Ω, branches, range [Hz], points | `{f, mag}` with every notch sampled exactly |
 | `linspace(a, b, n)` / `logspace(a, b, n)` | numbers | `Float64Array` |
@@ -116,6 +125,12 @@ If something here changes, update this file in the same commit.
 |---|---|---|
 | script (run once) | voice WAV in `voices/` | `voices/key_tone.wav` (1 kHz, 16-bit, 44.1 kHz, voice length) + `data/audio_clips.js` (voice as base64) |
 
+### `voices/make_morse_tones.py`
+
+| Function | Inputs | Output |
+|---|---|---|
+| script (run once, standard library only) | constants mirroring `DEFAULTS.morseShare` | `voices/morse_50_wire.wav`, `voices/morse_alon_correct.wav`, `voices/morse_alon_wrong.wav` (16 kHz, 16-bit) + `data/morse_audio.js` defining `window.MORSE_AUDIO = {wire, correct, wrong (base64 WAVs), morseText, decodedText, letters, freqs, keys, wrongKeys, Q, RL, dot, rate, units, schedule, env:{dt, wire, correct, wrong}, wavGain}` |
+
 ### `simulation/export_results.py`
 
 | Function | Inputs | Output |
@@ -135,7 +150,7 @@ js/deck.js            slide navigation
 js/main.js            wires slides to physics + plots
 js/audio.js           Web Audio engine for the N-key audio demo
 js/schematic.js       SVG schematic (N ≤ 4 in full, N = 50 with ellipses)
-voices/               voice recording, key_tone.wav, make_key_tone.py
+voices/               voice recording, key_tone.wav, make_key_tone.py, morse_*.wav, make_morse_tones.py
 data/                 pre-computed ngspice results + embedded audio clips (generated)
 vendor/katex/         offline KaTeX
 simulation/           Qucs-S schematic + ngspice netlist

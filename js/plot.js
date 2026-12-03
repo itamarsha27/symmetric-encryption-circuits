@@ -178,9 +178,9 @@
       }
       for (const s of this.stems) {
         const px = this.xToPx(s.x), y0 = this.yToPx(Math.max(y.min, 0)), y1 = this.yToPx(Math.min(s.y, y.max));
-        ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.width || 6; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y1); ctx.stroke();
-        ctx.beginPath(); ctx.arc(px, y1, 9, 0, 2 * Math.PI); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, y1, s.r || 9, 0, 2 * Math.PI); ctx.fill();
       }
       for (const s of this.series) {
         ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 3;

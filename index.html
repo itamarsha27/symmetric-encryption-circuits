@@ -362,6 +362,97 @@
     </aside>
   </section>
 
+  <!-- ===================== 11. SECRET-SHARING MULTI-TONE MORSE ===================== -->
+  <section class="slide morse" data-title="Secret sharing: multi-tone Morse" data-time="0:40" id="morseSlide">
+    <div class="kicker">Beyond one tone · secret sharing</div>
+    <h1>50 tones on the wire, 4 of them carry the message</h1>
+    <div class="morse-demo">
+      <svg class="schematic morse-svg" viewBox="0 0 840 222" role="img" aria-label="Yuval's source plays 50 tones, 25 on at a time, onto the wire. Bituach Leumi probes the wire. Alon has four series-LC band-pass branches in parallel, tuned to the four secret key tones, feeding a load resistor R_L; V_out is across R_L.">
+        <rect class="box" x="8" y="6" width="250" height="210" rx="12"/>
+        <text class="boxtitle" x="22" y="30">Yuval (encrypt)</text>
+        <rect class="box" x="400" y="6" width="432" height="210" rx="12"/>
+        <text class="boxtitle" x="820" y="30" text-anchor="end">Alon (decrypt)</text>
+        <circle class="wire src-key" cx="56" cy="118" r="22"/>
+        <path class="wire src-key" d="M42 118 q3.5 -10 7 0 q3.5 10 7 0 q3.5 -10 7 0 q3.5 10 7 0" style="stroke-width:1.6"/>
+        <path class="wire" d="M56 96 V48 H680 M56 140 V186 M44 186 H68 M48 191 H64 M53 196 H59"/>
+        <text x="90" y="104" class="lbl" style="fill:var(--key)">50 tones</text>
+        <text x="90" y="128" style="fill:var(--key)">400–3400 Hz</text>
+        <text x="90" y="152" style="fill:var(--key)">25 on, new set</text>
+        <text x="90" y="174" style="fill:var(--key)">every 120 ms</text>
+        <circle cx="318" cy="48" r="5" class="eve"/>
+        <line x1="318" y1="54" x2="318" y2="150" class="eve-line"/>
+        <text x="318" y="174" text-anchor="middle" class="lbl" style="fill:var(--eve)">Bituach Leumi</text>
+        <text x="318" y="198" text-anchor="middle" style="fill:var(--eve)">hears all 50</text>
+        <g class="morse-branches">
+          <path class="wire" d="M470 48 V58 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 V112 M458 112 H482 M458 120 H482 M470 120 V136"/>
+          <path class="wire" d="M540 48 V58 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 V112 M528 112 H552 M528 120 H552 M540 120 V136"/>
+          <path class="wire" d="M610 48 V58 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 V112 M598 112 H622 M598 120 H622 M610 120 V136"/>
+          <path class="wire" d="M680 48 V58 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 a6 6 0 0 1 0 12 V112 M668 112 H692 M668 120 H692 M680 120 V136"/>
+        </g>
+        <circle cx="470" cy="48" r="3.5" fill="currentColor"/><circle cx="540" cy="48" r="3.5" fill="currentColor"/><circle cx="610" cy="48" r="3.5" fill="currentColor"/>
+        <path class="wire" d="M470 136 H790"/>
+        <path class="wire" d="M760 136 V146 l7 3 l-14 5 l14 5 l-14 5 l14 5 l-14 5 l14 5 l-7 3 V194 M748 194 H772 M752 199 H768 M757 204 H763"/>
+        <circle cx="760" cy="136" r="3.5" fill="currentColor"/>
+        <circle class="wire" cx="795" cy="136" r="5"/>
+        <text x="775" y="176" class="lbl">R<tspan baseline-shift="sub" font-size="14">L</tspan></text>
+        <text x="795" y="118" class="lbl" text-anchor="middle" style="fill:var(--bob)">V<tspan baseline-shift="sub" font-size="14">out</tspan></text>
+        <text x="470" y="160" text-anchor="middle" class="bob-f">645</text>
+        <text x="540" y="160" text-anchor="middle" class="bob-f">1441</text>
+        <text x="610" y="160" text-anchor="middle" class="bob-f">2176</text>
+        <text x="680" y="160" text-anchor="middle" class="bob-f">3033</text>
+        <text x="575" y="186" text-anchor="middle" class="bob-f">Hz: 4 series-LC band-passes</text>
+        <text x="575" y="208" text-anchor="middle" class="bob-f">each Q = 30</text>
+      </svg>
+      <div class="plot-area">
+        <div class="legend morse-legend">
+          <span class="c-eve" data-view="spec"><i class="swatch"></i>wire: each tone's level over the clip</span>
+          <span class="c-bob" data-view="spec"><i class="swatch"></i>Alon's $\lvert H(f)\rvert$</span>
+          <span class="c-eve" data-view="time" hidden><i class="swatch"></i>wire RMS</span>
+          <span class="c-bob" data-view="time" hidden><i class="swatch"></i>Alon, right key</span>
+          <span class="c-muted" data-view="time" hidden><i class="swatch dash"></i>wrong key</span>
+          <span class="c-key" data-view="time" hidden><i class="swatch"></i>Yuval's Morse</span>
+          <div class="nseg morse-view" id="morseView" role="group" aria-label="Plot view">
+            <button type="button" data-view="spec" aria-pressed="true">Spectrum</button>
+            <button type="button" data-view="time" aria-pressed="false">Time envelope</button>
+          </div>
+        </div>
+        <div class="plot-box"><canvas id="morsePlot" role="img" aria-label="Spectrum view: the 50 wire tones all at about the same level, with Alon's band-pass response picking out four of them. Time view: the wire's loudness stays flat while Alon's output jumps during each Morse mark of TAU."></canvas></div>
+      </div>
+      <div class="panel morse-panel">
+        <div class="morse-sec">
+          <h3>Listen</h3>
+          <div class="morse-play">
+            <button class="node-play inline" type="button" data-clip="wire" style="--c:var(--eve)" aria-pressed="false"><span class="ico"></span><span class="txt"><b>1 · Wire</b><small>Bituach Leumi: 50 tones</small></span></button>
+            <button class="node-play inline" type="button" data-clip="correct" style="--c:var(--bob)" aria-pressed="false"><span class="ico"></span><span class="txt"><b>2 · Alon, right key</b><small>4 band-passes: Morse</small></span></button>
+            <button class="node-play inline" type="button" data-clip="wrong" style="--c:var(--muted)" aria-pressed="false"><span class="ico"></span><span class="txt"><b>3 · Alon, wrong key</b><small>4 other tones: random</small></span></button>
+          </div>
+          <div class="small listen-msg" id="morseMsg"></div>
+        </div>
+        <div class="morse-sec">
+          <div class="morse-h"><h3>How many keys?</h3><span class="morse-n">$N$</span>
+            <span class="nseg" id="morseNSeg" role="group" aria-label="Number of tones N">
+              <button type="button" data-n="20" aria-pressed="false">20</button>
+              <button type="button" data-n="50" aria-pressed="true">50</button>
+              <button type="button" data-n="100" aria-pressed="false">100</button>
+            </span>
+          </div>
+          <div class="control" style="--thumb:var(--key)"><label for="morseK"><span>Key tones $K$</span><output id="morseKOut">4</output></label><input type="range" id="morseK" min="1" max="12" step="1" value="4"></div>
+          <div class="readout morse-count"><div class="k">$\binom{N}{K} = \tfrac{N!}{K!\,(N-K)!}$ keys</div><div class="v c-key" id="morseCount">230,300</div></div>
+          <div class="small" id="morseNote"></div>
+        </div>
+        <div class="morse-sec">
+          <h3>Alon receives</h3>
+          <div class="morse-row"><div class="morse-code" id="morseCode">−   ·−   ··−</div>
+          <button class="chip" id="morseDecode" type="button" aria-pressed="false">Decode Morse → English</button></div>
+          <div class="morse-out" id="morseOut" hidden></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p><b>0:40.</b> Slide 9's weakness: one key tone is a spike anyone can find. Now Yuval plays 50 tones from 400 to 3400&nbsp;Hz, and every 120&nbsp;ms (one Morse element) a new set of exactly 25 is on. He and Alon share a secret: 4 of the 50. For a Morse mark all 4 are on; for a space at most one. Click <b>1</b>: the wire is a busy chatter, and its loudness never changes, because 25 tones are always on. The spectrum view: over the whole clip all 50 lines look alike, so an FFT doesn't point to the key. Alon's receiver is still only R, L and C: four series-LC branches in parallel into $R_L$, each a band-pass with $Q = 30$ on one key tone. Click <b>2</b>: the 4-tone chord pulses out Morse; switch to the time view to see his output jump in every mark. Click <b>3</b>, a wrong set of 4: random beeps. The slider: with $N = 50$ and $K = 4$ there are 230,300 possible keys. Be honest: a computer tries them all in under a millisecond, and it doesn't even need to, because a key tone is on in every mark, so watching each tone over time exposes the 4. Click <b>Decode</b>: TAU.</p>
+    </aside>
+  </section>
+
   <!-- ===================== 11. TAKEAWAYS ===================== -->
   <section class="slide" data-title="Takeaways" data-time="0:05">
     <div class="kicker">Takeaways</div>
@@ -413,6 +504,7 @@
 <script src="vendor/katex/contrib/auto-render.min.js"></script>
 <script src="data/ngspice_results.js"></script>
 <script src="data/audio_clips.js"></script>
+<script src="data/morse_audio.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/audio.js"></script>

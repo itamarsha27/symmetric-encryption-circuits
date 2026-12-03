@@ -38,6 +38,19 @@
       ceiling: 0.95,    // speaker-protection soft limiter on the played nodes (not part of the circuit)
       detune: 0.01,     // "wrong key": Alon's notches 1% off Yuval's frequencies
     }),
+    /* Slide 11: secret-sharing multi-tone Morse. Yuval keeps 25 of 50 tones on in every Morse element;
+       a mark has all K key tones on, a space at most one. Alon: K series-LC band-pass branches into R_L.
+       voices/make_morse_tones.py uses the same numbers (tests check data/morse_audio.js against these). */
+    morseShare: Object.freeze({
+      N: 50, fMin: 400, fMax: 3400,                       // tones evenly spaced, rounded to whole Hz
+      keys: Object.freeze([4, 17, 29, 43]),               // secret subset (indices into the 50 tones)
+      wrongKeys: Object.freeze([9, 22, 33, 47]),          // "wrong key" demo
+      Q: 30, RL: 10,                                      // branch Q = w_i L_i / R_L, load [ohm]
+      dot: 0.12, text: 'TAU', pad: 4,                     // s per Morse element; word; space elements at each end
+      tonesOn: 25, markDecoys: 21, pSpaceKey: 0.5,        // per element: tones on, decoys in a mark, P(one key tone in a space)
+      Nchoices: Object.freeze([20, 50, 100]), Kmin: 1, Kmax: 12,   // combinatorics panel
+      guessesPerSecond: 1e9,                              // brute-force speed used for the "time to try all" readout
+    }),
   });
 
   function resonantFrequency(L, C) {
@@ -263,11 +276,101 @@
     return m;
   }
 
+  /* ---------- Slide 11: secret-sharing multi-tone Morse + parallel band-pass bank ---------- */
+  const MORSE = {
+    A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-',
+    L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-',
+    W: '.--', X: '-..-', Y: '-.--', Z: '--..',
+  };
+
+  /* The N tone frequencies [Hz]: evenly spaced from fMin to fMax, rounded to whole Hz. */
+  function morseFreqs(N, fMin, fMax) {
+    return Array.from({ length: N }, (_, i) => Math.round(fMin + (i * (fMax - fMin)) / (N - 1)));
+  }
+
+  /* Morse timing in dot-length elements: dot 1 on, dash 3 on, 1 off inside a letter, 3 off between letters,
+     `pad` off elements at each end. Returns an array of booleans (true = mark). */
+  function morseUnits(text, pad) {
+    const u = new Array(pad).fill(false);
+    Array.from(text.toUpperCase()).forEach((ch, li) => {
+      if (li) u.push(false, false, false);
+      Array.from(MORSE[ch]).forEach((sym, si) => {
+        if (si) u.push(false);
+        for (let k = 0; k < (sym === '.' ? 1 : 3); k++) u.push(true);
+      });
+    });
+    return u.concat(new Array(pad).fill(false));
+  }
+
+  /* Decode a mark/space element string back to letters (inverse of morseUnits). */
+  function morseDecode(units) {
+    const inv = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
+    const s = units.map((b) => (b ? '1' : '0')).join('').replace(/^0+|0+$/g, '');
+    return s.split(/0{3,}/).map((letter) => inv[letter.split('0').map((r) => (r.length === 1 ? '.' : '-')).join('')] || '?').join('');
+  }
+
+  /* Alon's branches: one series L_i C_i per key frequency, Q = w_i L_i / R_L  ->  L_i = Q R_L / w_i, C_i = 1/(w_i^2 L_i). */
+  function bpfBranches(freqs, Q, RL) {
+    return freqs.map((f0) => {
+      const w = TWO_PI * f0, L = (Q * RL) / w;
+      return { f0, L, C: 1 / (w * w * L) };
+    });
+  }
+
+  /* Parallel series-LC branches from the wire to the output node, R_L to ground:
+     H = R_L Y / (1 + R_L Y), Y = sum of 1/(jwL_i + 1/(jwC_i)). |H| = 1 exactly on each branch's resonance. */
+  function bpfBankResponse(f, RL, branches) {
+    const w = TWO_PI * f;
+    let yi = 0;                                    // Y is purely imaginary (lossless branches): Y = j*yi
+    for (const b of branches) {
+      const x = w * b.L - 1 / (w * b.C);           // branch reactance
+      if (Math.abs(x) < 1e-12) return 1;           // a short: V_out = V_in
+      yi += -1 / x;
+    }
+    const a = RL * yi;                             // H = j a / (1 + j a)
+    return Math.abs(a) / Math.hypot(1, a);
+  }
+
+  /* |H(f)| on n points between fMin and fMax (linear axis); key frequencies included exactly. */
+  function bpfBankCurve(RL, branches, fMin, fMax, n) {
+    const f = Array.from(linspace(fMin, fMax, n));
+    branches.forEach((b) => f.push(b.f0));
+    f.sort((x, y) => x - y);
+    return { f, mag: f.map((v) => bpfBankResponse(v, RL, branches)) };
+  }
+
+  /* Steady-state output power per element [V^2 RMS]: each tone that is on (amplitude A) times |H|^2 / 2. */
+  function morseElementPower(schedule, freqs, RL, branches, A) {
+    const h2 = freqs.map((f) => Math.pow(bpfBankResponse(f, RL, branches), 2));
+    return schedule.map((row) => {
+      let p = 0;
+      for (let i = 0; i < row.length; i++) if (row[i] === '1') p += (A * A * h2[i]) / 2;
+      return p;
+    });
+  }
+
+  /* Fraction of the elements in which each tone is on: the line height Bituach Leumi's analyzer shows for
+     the whole clip (in units of the tone amplitude). */
+  function toneDuty(schedule) {
+    const n = schedule[0].length;
+    return Array.from({ length: n }, (_, i) => schedule.reduce((s, row) => s + (row[i] === '1' ? 1 : 0), 0) / schedule.length);
+  }
+
+  /* Exact binomial coefficient C(n, k) as a BigInt. */
+  function binomial(n, k) {
+    if (k < 0 || k > n) return 0n;
+    k = Math.min(k, n - k);
+    let r = 1n;
+    for (let i = 1; i <= k; i++) r = (r * BigInt(n - k + i)) / BigInt(i);
+    return r;
+  }
+
   const Physics = {
     DEFAULTS, TWO_PI,
     resonantFrequency, qualityFactor, notchBandwidth, notchResponse,
     signalAt, channelWave, bobWave, bodeCurve, leakage, linspace, logspace,
     multiKeySet, multiNotchBranches, multiNotchResponse, multiBodeCurve, multiNotchSections, sectionsResponse,
+    morseFreqs, morseUnits, morseDecode, bpfBranches, bpfBankResponse, bpfBankCurve, morseElementPower, toneDuty, binomial,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Physics;

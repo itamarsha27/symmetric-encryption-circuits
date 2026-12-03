@@ -170,6 +170,133 @@
     window.addEventListener('ne-redraw', redraw);
   }
 
+  /* ---------- slide 11: secret-sharing multi-tone Morse ---------- */
+  function setupMorseSlide() {
+    const M = D.morseShare, A = window.MORSE_AUDIO;
+    if (!A) return null;
+    const freqs = P.morseFreqs(M.N, M.fMin, M.fMax);
+    const right = P.bpfBranches(M.keys.map((i) => freqs[i]), M.Q, M.RL);
+    const curve = P.bpfBankCurve(M.RL, right, 300, 3500, 1600);
+    const duty = P.toneDuty(A.schedule);
+    const units = Array.from(A.units).map((c) => c === '1');
+    const tEnv = A.env.wire.map((_, k) => (k + 0.5) * A.env.dt);
+    const plot = new Plot($('morsePlot'), { x: { min: 300, max: 3500 }, y: { min: 0, max: 1 }, xName: 'f' });
+    let view = 'spec';
+
+    function redraw() {
+      if (view === 'spec') {
+        plot.setAxes({ x: { min: 300, max: 3500, label: 'Frequency f (Hz)' }, y: { min: 0, max: 1.1, label: 'Level (× tone amplitude)  ·  |H|' } });
+        plot.opts.xName = 'f'; plot.opts.hoverX = fmtHz; plot.opts.hoverY = (v) => v.toFixed(2);
+        plot.setMarkers([]);
+        plot.setStems(freqs.map((f, i) => ({ x: f, y: duty[i], color: css('--eve'), width: 4, r: 5 })));
+        plot.setSeries([{ x: curve.f, y: curve.mag, color: css('--bob'), width: 3, name: "Alon's |H|" }]);
+      } else {
+        const T = units.length * M.dot;
+        const morse = [], mt = [];
+        units.forEach((u, e) => { mt.push(e * M.dot, (e + 1) * M.dot); morse.push(u ? 0.45 : 0.08, u ? 0.45 : 0.08); });
+        plot.setAxes({ x: { min: 0, max: T, label: 'Time (s)' }, y: { min: 0, max: 4.2, label: 'RMS in 20 ms (V)' } });
+        plot.opts.xName = 't'; plot.opts.hoverX = (v) => `${v.toFixed(2)} s`; plot.opts.hoverY = (v) => `${v.toFixed(2)} V`;
+        plot.setStems([]);
+        plot.setMarkers([]);
+        plot.setSeries([
+          { x: tEnv, y: A.env.wire, color: css('--eve'), width: 3, name: 'wire' },
+          { x: tEnv, y: A.env.wrong, color: css('--muted'), width: 3, dash: [10, 8], name: 'wrong key' },
+          { x: tEnv, y: A.env.correct, color: css('--bob'), width: 4, name: 'Alon' },
+          { x: mt, y: morse, color: css('--key'), width: 4, name: 'Morse' },
+        ]);
+      }
+    }
+    const viewBtns = Array.from($('morseView').querySelectorAll('button'));
+    viewBtns.forEach((btn) => btn.addEventListener('click', () => {
+      view = btn.dataset.view;
+      viewBtns.forEach((x) => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
+      document.querySelectorAll('.morse-legend > span').forEach((sp) => { sp.hidden = sp.dataset.view !== view; });
+      btn.blur();
+      redraw();
+    }));
+
+    // combinatorics: C(N, K) and what it does (and does not) protect
+    let N = M.N, K = M.keys.length;
+    const nBtns = Array.from($('morseNSeg').querySelectorAll('button'));
+    function fmtTime(sec) {
+      const r = (v, u) => `${Number(v.toPrecision(2)).toLocaleString('en-US')} ${u}`;
+      if (sec < 1e-3) return r(sec * 1e6, 'µs');
+      if (sec < 1) return r(sec * 1e3, 'ms');
+      if (sec < 120) return r(sec, 's');
+      if (sec < 7200) return r(sec / 60, 'min');
+      if (sec < 172800) return r(sec / 3600, 'hours');
+      if (sec < 3.156e7 * 2) return r(sec / 86400, 'days');
+      return r(sec / 3.156e7, 'years');
+    }
+    function count() {
+      const c = P.binomial(N, K);
+      $('morseCount').textContent = c.toLocaleString('en-US');
+      const spacePct = Math.round((100 * M.pSpaceKey * Math.min(1, K - 1)) / K);
+      $('morseNote').textContent = `Brute force at 10⁹ keys/s: ${fmtTime(Number(c) / M.guessesPerSecond)}. `
+        + `Honestly, no search is needed: a key tone is on in every mark (and ${spacePct}% of spaces), decoys at random.`;
+    }
+    nBtns.forEach((btn) => btn.addEventListener('click', () => {
+      N = Number(btn.dataset.n);
+      nBtns.forEach((x) => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
+      btn.blur();
+      count();
+    }));
+    bindSlider('morseK', { format: (v) => `${v}`, onInput: (v) => { K = v; count(); } });
+
+    // decoder
+    const dec = $('morseDecode'), out = $('morseOut');
+    out.innerHTML = A.letters.map((l) => `<span>${l.code} = <span class="letter">${l.letter}</span></span>`).join('')
+      + `<span class="word">${A.decodedText}</span>`;
+    dec.addEventListener('click', () => {
+      const on = out.hidden;
+      out.hidden = !on;
+      dec.setAttribute('aria-pressed', on ? 'true' : 'false');
+      toggleChip(dec, on);
+      dec.textContent = on ? 'Hide the English' : 'Decode Morse → English';
+      dec.blur();
+    });
+
+    // audio: the three pre-rendered WAVs, decoded from base64 (works on file://)
+    const playBtns = Array.from(document.querySelectorAll('#morseSlide .node-play'));
+    let ctx = null, bufs = null, src = null, playing = null;
+    function mark(name) {
+      playing = name;
+      playBtns.forEach((b) => { const on = b.dataset.clip === name; b.classList.toggle('playing', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    function stop() {
+      if (src) { src.onended = null; try { src.stop(); } catch (e) { /* already stopped */ } src = null; }
+      mark(null);
+    }
+    async function play(name) {
+      if (playing === name) { stop(); return; }
+      stop();
+      try {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') await ctx.resume();
+        if (!bufs) {
+          const dec64 = (b64) => { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+          bufs = {};
+          for (const k of ['wire', 'correct', 'wrong']) bufs[k] = await ctx.decodeAudioData(dec64(A[k]));
+        }
+        src = ctx.createBufferSource();
+        src.buffer = bufs[name];
+        src.connect(ctx.destination);
+        src.onended = () => { src = null; mark(null); };
+        src.start();
+        mark(name);
+        $('morseMsg').textContent = '';
+      } catch (e) {
+        $('morseMsg').textContent = 'Audio is not available in this browser.';
+      }
+    }
+    playBtns.forEach((b) => b.addEventListener('click', () => { play(b.dataset.clip); b.blur(); }));
+
+    count();
+    redraw();
+    window.addEventListener('ne-redraw', redraw);
+    return { stop };
+  }
+
   /* ---------- slide 9: spectrum ---------- */
   function setupSpectrumSlide() {
     const plot = new Plot($('specPlot'), {
@@ -365,9 +492,10 @@
 
     // the listen slide: warm up the audio on arrival (so Alon's 1.6 Hz notches are settled before the
     // first click), stop it whenever we leave. Browsers only allow audio after a click or key press.
-    let listenAudio = null;
-    const listenSlide = $('listenSlide');
+    let listenAudio = null, morseAudio = null;
+    const listenSlide = $('listenSlide'), morseSlide = $('morseSlide');
     Deck.init({ onEnter: () => {
+      if (morseAudio && !morseSlide.classList.contains('active')) morseAudio.stop();
       if (!listenAudio) return;
       if (!listenSlide.classList.contains('active')) listenAudio.stop();
       else if (!navigator.userActivation || navigator.userActivation.hasBeenActive) listenAudio.prepare();
@@ -379,6 +507,7 @@
     setupDecryptSlide();
     setupSpectrumSlide();
     setupSpiceSlide();
+    morseAudio = setupMorseSlide();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
