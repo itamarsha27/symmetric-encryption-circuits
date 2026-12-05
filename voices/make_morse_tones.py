@@ -1,4 +1,4 @@
-"""Generate the audio for station 6 (secret-sharing multi-tone Morse: the message ACT HURT).
+"""Generate the audio for station 6 (secret-sharing multi-tone Morse: the message LIMP).
 
 Usage:  python voices/make_morse_tones.py
 Output: voices/morse_50_wire.wav       the wire: 50 tones switching every Morse element (what Bituach Leumi hears)
@@ -13,7 +13,10 @@ Scheme (parameters must match DEFAULTS.morseShare in js/physics.js; tests/physic
     mark  -> all 4 key tones + 21 random decoys
     space -> 0 or 1 random key tone (50/50) + decoys to make 25
   Alon: K parallel series-LC branches from the wire to the output node, load R_L to ground,
-  each branch Q = w_i L_i / R_L = 30. Simulated exactly as an 8-state linear circuit
+  every branch has the same L = 100 mH (C_i = 1 / (w_i^2 L)), so every band-pass has the same bandwidth
+  df = R_L / (2 pi L) = 15.9 Hz (well under the 61 Hz tone spacing) and the same time constant tau = 2 L / R_L = 20 ms,
+  far shorter than one 150 ms element: each dot and dash rings up and decays fully (ZSR + ZIR). Only R, L, C:
+  no detector, rectifier or threshold. Simulated exactly as an 8-state linear circuit
   (trapezoidal rule at 2x the WAV rate, each resonance pre-warped so it lands exactly on its key).
 Standard library only.
 """
@@ -25,9 +28,9 @@ ROOT = HERE.parent
 N, F_MIN, F_MAX = 50, 400, 3400
 KEYS = [4, 17, 29, 43]
 WRONG = [9, 22, 33, 47]
-Q, RL = 30, 10.0                 # branch quality factor, load resistor [ohm]
-DOT = 0.08                       # s per Morse element (dot); 80 ms = 15 words per minute
-TEXT = "ACT HURT"
+LB, RL = 0.1, 10.0               # inductance of every branch [H], load resistor [ohm]: df = RL/(2 pi LB), tau = 2 LB/RL
+DOT = 0.15                       # s per Morse element (dot = 150 ms, dash = 450 ms): 7.5 tau, so the filters settle
+TEXT = "LIMP"
 PAD = 2                          # elements of "space" before and after the message
 TONES_ON, MARK_DECOYS = 25, 21   # tones on per element; decoys on during a mark
 P_SPACE_KEY = 0.5                # chance that one random key tone is on during a space
@@ -138,7 +141,7 @@ def bank(x, keys):
     LC = []
     for k in keys:
         wa = 2 / h * math.tan(math.pi * freqs[k] / fs)   # pre-warp: digital resonance exactly on the key
-        L = Q * RL / wa
+        L = LB
         LC.append((L, 1 / (wa * wa * L)))
     m = 2 * K
     A = [[0.0] * m for _ in range(m)]
@@ -213,7 +216,7 @@ data = {
     "decodedText": TEXT,
     "morseAscii": ascii_code,
     "letters": [{"code": "/", "letter": " "} if c == " " else {"code": pretty(MORSE[c]), "letter": c} for c in TEXT],
-    "freqs": freqs, "keys": KEYS, "wrongKeys": WRONG, "Q": Q, "RL": RL, "dot": DOT, "rate": RATE,
+    "freqs": freqs, "keys": KEYS, "wrongKeys": WRONG, "L": LB, "RL": RL, "dot": DOT, "rate": RATE,
     "units": "".join("1" if u else "0" for u in units),
     "schedule": ["".join("1" if i in s else "0" for i in range(N)) for s in schedule],
     "env": {"dt": FRAME, "wire": frames_rms(wire), "correct": frames_rms(correct), "wrong": frames_rms(wrong)},

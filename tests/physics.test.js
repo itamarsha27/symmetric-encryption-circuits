@@ -101,20 +101,21 @@ assert.strictEqual(mFreqs[49], 3400); passed++;
 assert.deepStrictEqual(MA.freqs, mFreqs, 'morse_audio.js tones match DEFAULTS.morseShare'); passed++;
 assert.deepStrictEqual(MA.keys, Array.from(MS.keys), 'morse_audio.js key matches'); passed++;
 assert.deepStrictEqual(MA.wrongKeys, Array.from(MS.wrongKeys), 'morse_audio.js wrong key matches'); passed++;
-assert.ok(MA.Q === MS.Q && MA.RL === MS.RL && MA.dot === MS.dot && MA.decodedText === MS.text, 'morse_audio.js circuit + timing match'); passed++;
+assert.ok(MA.L === MS.L && MA.RL === MS.RL && MA.dot === MS.dot && MA.decodedText === MS.text, 'morse_audio.js circuit + timing match'); passed++;
 
-// Morse timing: ACT HURT = .- -.-. - / .... ..- .-. -  -> 65 elements (7 off between the words) + 2 x pad, 32 of them marks
-assert.strictEqual(MS.text, 'ACT HURT'); passed++;
-assert.strictEqual(P.morseCode(MS.text), '.- -.-. - / .... ..- .-. -'); passed++;
+// Morse timing: LIMP = .-.. .. -- .--.  -> 39 elements + 2 x pad, 22 of them marks (L 6, I 2, M 6, P 8)
+assert.strictEqual(MS.text, 'LIMP'); passed++;
+assert.strictEqual(P.morseCode(MS.text), '.-.. .. -- .--.'); passed++;
 assert.strictEqual(MA.morseAscii, P.morseCode(MS.text), 'morse_audio.js code matches'); passed++;
 const units = P.morseUnits(MS.text, MS.pad);
-assert.strictEqual(units.length, 65 + 2 * MS.pad); passed++;
-assert.strictEqual(units.filter(Boolean).length, 32); passed++;
+assert.strictEqual(units.length, 39 + 2 * MS.pad); passed++;
+assert.strictEqual(units.filter(Boolean).length, 22); passed++;
 assert.strictEqual(units.map((u) => (u ? '1' : '0')).join(''), MA.units, 'element pattern matches the WAVs'); passed++;
-assert.strictEqual(P.morseDecode(units), 'ACT HURT'); passed++;
+assert.strictEqual(P.morseDecode(units), 'LIMP'); passed++;
+assert.strictEqual(P.morseDecode(P.morseUnits('ACT HURT', 2)), 'ACT HURT'); passed++;
 assert.strictEqual(P.morseDecode(P.morseUnits('KEY', 2)), 'KEY'); passed++;
 assert.strictEqual(P.morseDecode(P.morseUnits('SOS NOW', 3)), 'SOS NOW'); passed++;
-close(units.length * MS.dot, 5.52, 1e-9, 'clip length [s]');
+close(units.length * MS.dot, 6.45, 1e-9, 'clip length [s]');
 
 // the encoding rules hold in every element of the generated schedule
 const keySet = new Set(MS.keys);
@@ -126,30 +127,36 @@ MA.schedule.forEach((row, e) => {
 });
 passed += 2;
 
-// Alon's bank: series LC per key, Q = w L / R_L, |H| = 1 on every key
-const br = P.bpfBranches(MS.keys.map((i) => mFreqs[i]), MS.Q, MS.RL);
-br.forEach((b) => close(P.qualityFactor(MS.RL, b.L, b.C), MS.Q, 1e-9, `branch Q at ${b.f0} Hz`));
+// Alon's bank: series LC per key, the same L everywhere, so the same bandwidth R_L/(2 pi L) and tau = 2L/R_L; |H| = 1 on every key
+const br = P.bpfBranches(MS.keys.map((i) => mFreqs[i]), MS.L);
+const bw = MS.RL / (2 * Math.PI * MS.L), tau = (2 * MS.L) / MS.RL;
+close(bw, 15.915, 1e-3, 'branch bandwidth [Hz]');
+close(tau, 0.02, 1e-12, 'branch time constant [s]');
+assert.ok(MS.dot >= 7 * tau, `T_dit = ${MS.dot} s >= 7 tau`); passed++;
+assert.ok(bw < (mFreqs[1] - mFreqs[0]) / 3, 'bandwidth well under the tone spacing'); passed++;
+br.forEach((b) => close(P.qualityFactor(MS.RL, b.L, b.C) / b.f0, 1 / bw, 1e-9, `branch Q_i = f_i / df at ${b.f0} Hz`));
 br.forEach((b) => close(P.resonantFrequency(b.L, b.C), b.f0, 1e-6, `branch f0 ${b.f0} Hz`));
 br.forEach((b) => close(P.bpfBankResponse(b.f0, MS.RL, br), 1, 1e-12, `|H| = 1 at key ${b.f0} Hz`));
 // a single branch is the textbook series-RLC band-pass: |H| = 1/sqrt(1 + Q^2 (f/f0 - f0/f)^2)
-const oneBpf = P.bpfBranches([1000], MS.Q, MS.RL);
-for (const f of [900, 980, 1100]) close(P.bpfBankResponse(f, MS.RL, oneBpf), 1 / Math.hypot(1, MS.Q * (f / 1000 - 1000 / f)), 1e-12, `single BPF at ${f} Hz`);
-// decoys are attenuated: every decoy below 0.7, most far below
+const oneBpf = P.bpfBranches([1000], MS.L), Q1 = P.qualityFactor(MS.RL, oneBpf[0].L, oneBpf[0].C);
+for (const f of [900, 980, 1100]) close(P.bpfBankResponse(f, MS.RL, oneBpf), 1 / Math.hypot(1, Q1 * (f / 1000 - 1000 / f)), 1e-12, `single BPF at ${f} Hz`);
+// decoys are attenuated: every decoy below 0.2, most below 0.1 (bandwidth 15.9 Hz vs 61 Hz spacing)
 const dec = mFreqs.filter((_, i) => !keySet.has(i)).map((f) => P.bpfBankResponse(f, MS.RL, br));
-assert.ok(Math.max(...dec) < 0.7, `worst decoy |H| = ${Math.max(...dec).toFixed(3)}`); passed++;
-assert.ok(dec.filter((h) => h < 0.2).length >= 30, 'at least 30 of the 46 decoys below 0.2'); passed++;
+assert.ok(Math.max(...dec) < 0.2, `worst decoy |H| = ${Math.max(...dec).toFixed(3)}`); passed++;
+assert.ok(dec.filter((h) => h < 0.1).length >= 35, "at least 35 of the 46 decoys below 0.1"); passed++;
 
 // Alon's steady-state output power: every mark element above every space element (right key only)
 const pw = P.morseElementPower(MA.schedule, mFreqs, MS.RL, br, 1);
 const mk = pw.filter((_, e) => units[e]), sp = pw.filter((_, e) => !units[e]);
 assert.ok(Math.min(...mk) > Math.max(...sp), `right key: marks ${Math.min(...mk).toFixed(2)} > spaces ${Math.max(...sp).toFixed(2)}`); passed++;
-const brW = P.bpfBranches(MS.wrongKeys.map((i) => mFreqs[i]), MS.Q, MS.RL);
+const brW = P.bpfBranches(MS.wrongKeys.map((i) => mFreqs[i]), MS.L);
 const pwW = P.morseElementPower(MA.schedule, mFreqs, MS.RL, brW, 1);
 const mkW = pwW.filter((_, e) => units[e]), spW = pwW.filter((_, e) => !units[e]);
 assert.ok(Math.min(...mkW) < Math.max(...spW), 'wrong key: marks and spaces overlap'); passed++;
 // the exact circuit simulation in the WAV agrees with the steady-state estimate (mean of each element's middle)
 const fpe = MS.dot / MA.env.dt;
-const simP = (env, e) => { const a = Math.round(e * fpe) + 2, b = Math.round((e + 1) * fpe) - 1; let s = 0; for (let k = a; k < b; k++) s += env[k] * env[k]; return s / (b - a); };
+// mean power over the last 60 % of each element (it starts 60 ms = 3 tau in, once the branches have settled)
+const simP = (env, e) => { const a = Math.round((e + 0.4) * fpe), b = Math.round((e + 1) * fpe) - 1; let s = 0; for (let k = a; k < b; k++) s += env[k] * env[k]; return s / (b - a); };
 const ratio = pw.map((p, e) => simP(MA.env.correct, e) / p);
 const meanRatio = ratio.reduce((x, y) => x + y, 0) / ratio.length;
 close(meanRatio, 1, 0.1, 'WAV circuit simulation vs steady-state power');

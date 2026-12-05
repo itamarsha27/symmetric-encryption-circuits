@@ -146,7 +146,7 @@
     const M = D.morseShare, A = window.MORSE_AUDIO;
     if (!A) return null;
     const freqs = P.morseFreqs(M.N, M.fMin, M.fMax);
-    const right = P.bpfBranches(M.keys.map((i) => freqs[i]), M.Q, M.RL);
+    const right = P.bpfBranches(M.keys.map((i) => freqs[i]), M.L);
     const curve = P.bpfBankCurve(M.RL, right, 300, 3500, 1600);
     const duty = P.toneDuty(A.schedule);
     const units = Array.from(A.units).map((c) => c === '1');
@@ -164,7 +164,7 @@
       } else {
         const T = units.length * M.dot;
         const morse = [], mt = [];
-        units.forEach((u, e) => { mt.push(e * M.dot, (e + 1) * M.dot); morse.push(u ? 0.45 : 0.08, u ? 0.45 : 0.08); });
+        units.forEach((u, e) => { mt.push(e * M.dot, (e + 1) * M.dot); morse.push(u ? 2.65 : 2.1, u ? 2.65 : 2.1); });   // own lane between Alon and the wire
         plot.setAxes({ x: { min: 0, max: T, label: 'Time (s)' }, y: { min: 0, max: 4.2, label: `RMS in ${Math.round(A.env.dt * 1000)} ms (V)` } });
         plot.opts.xName = 't'; plot.opts.hoverX = (v) => `${v.toFixed(2)} s`; plot.opts.hoverY = (v) => `${v.toFixed(2)} V`;
         plot.setStems([]);

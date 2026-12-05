@@ -294,7 +294,7 @@
               <text x="90" y="104" class="lbl" style="fill:var(--key)">50 tones</text>
               <text x="90" y="128" style="fill:var(--key)">400–3400 Hz</text>
               <text x="90" y="152" style="fill:var(--key)">25 on, new set</text>
-              <text x="90" y="174" style="fill:var(--key)">every 80 ms</text>
+              <text x="90" y="174" style="fill:var(--key)">every 150 ms</text>
               <circle cx="318" cy="48" r="5" class="eve"/>
               <line x1="318" y1="54" x2="318" y2="150" class="eve-line"/>
               <text x="318" y="174" text-anchor="middle" class="lbl" style="fill:var(--eve)">Bituach Leumi</text>
@@ -317,7 +317,7 @@
               <text x="610" y="160" text-anchor="middle" class="bob-f">2176</text>
               <text x="680" y="160" text-anchor="middle" class="bob-f">3033</text>
               <text x="575" y="186" text-anchor="middle" class="bob-f">Hz: 4 series-LC band-passes</text>
-              <text x="575" y="208" text-anchor="middle" class="bob-f">each Q = 30</text>
+              <text x="575" y="208" text-anchor="middle" class="bob-f">each L = 100 mH, Δf = 16 Hz</text>
             </svg>
             <div class="plot-area">
               <div class="legend morse-legend">
@@ -332,7 +332,7 @@
                   <button type="button" data-view="time" aria-pressed="false">Time envelope</button>
                 </div>
               </div>
-              <div class="plot-box"><canvas id="morsePlot" role="img" aria-label="Spectrum view: the 50 wire tones all at about the same level, with Alon's band-pass response picking out four of them. Time view: the wire's loudness stays flat while Alon's output jumps during each Morse mark of ACT HURT."></canvas></div>
+              <div class="plot-box"><canvas id="morsePlot" role="img" aria-label="Spectrum view: the 50 wire tones all at about the same level, with Alon's band-pass response picking out four of them. Time view: the wire's loudness stays flat while Alon's output jumps during each Morse dot and dash of LIMP."></canvas></div>
             </div>
             <div class="panel morse-panel">
               <div class="morse-sec">
@@ -358,14 +358,14 @@
               </div>
               <div class="morse-sec">
                 <h3>Alon receives</h3>
-                <div class="morse-code" id="morseCode">·−  −·−·  −  /  ····  ··−  ·−·  −</div>
+                <div class="morse-code" id="morseCode">·−··  ··  −−  ·−−·</div>
                 <div class="morse-row"><button class="chip" id="morseDecode" type="button" aria-pressed="false">Decode Morse → English</button>
                 <div class="morse-out" id="morseOut" hidden></div></div>
               </div>
             </div>
           </div>
           <aside class="notes">
-            <p><b>0:30.</b> Now Yuval switches tones in time, so his transmitter is no longer LTI. 25 of 50 tones are on in every 80&nbsp;ms element; a Morse mark has all 4 secret key tones on, a space at most one. Click <b>1</b>: busy chatter with constant loudness, and over the clip all 50 lines look alike. Alon: 4 series-LC band-passes ($Q = 30$) into $R_L$. Click <b>2</b>: the chord pulses out Morse. <b>3</b>: wrong key, random beeps. Key space $\binom{50}{4} = 230{,}300$, but be honest: a key tone is on in every mark, so watching each tone over time exposes it. <b>Decode</b>: the English letters appear under each Morse group, and the message is ACT HURT.</p>
+            <p><b>0:30.</b> Now Yuval switches tones in time, so his transmitter is no longer LTI. 25 of 50 tones are on in every 150&nbsp;ms element; a Morse mark has all 4 secret key tones on, a space at most one. Click <b>1</b>: busy chatter with constant loudness, and over the clip all 50 lines look alike. Alon: 4 series-LC band-passes into $R_L$, all with the same $L = 100$&nbsp;mH, so each has bandwidth $\Delta f = R_L/2\pi L \approx 16$&nbsp;Hz (the tones are 61&nbsp;Hz apart) and time constant $\tau = 2L/R_L = 20$&nbsp;ms. A dot lasts 150&nbsp;ms, so $T_{dit} \gg \tau$: every dot and dash rings up and dies away fully, just the RLC step response (ZSR + ZIR). No detector, only R, L, C. Click <b>2</b>: the chord pulses out Morse. <b>3</b>: wrong key, random beeps. Key space $\binom{50}{4} = 230{,}300$, but be honest: a key tone is on in every mark, so watching each tone over time exposes it. <b>Decode</b>: the English letters appear under each Morse group, and the message is LIMP.</p>
           </aside>
         </section>
         <!-- ===================== STATION 6: OUTPUT + TAKEAWAYS ===================== -->

@@ -82,7 +82,7 @@ The pills in the bottom bar (and keys 1–7) go straight to a station.
 | 3 | Wire / FFT (zoom into Bituach Leumi's red-phone tap): waveform and spectrum side by side | wire follows $A_k$; spectrum wire / Alon's output | 0:40 |
 | 4 | Alon Filter (zoom into his earpiece): $H(s)$ and the notch; Bode / Wrong key / ngspice views | $L$, $C$, $R$; Yuval's key frequency $f_k$; ngspice transient + AC sweep | 0:45 |
 | 5 | N-Notches (inside Alon's receiver): N keys and N parallel notches (Foster), live audio | $N$ = 1, 2, 3, 4, 50; play buttons; wrong key | 0:30 |
-| 6 | Morse Secret (inside Alon's receiver): 50 tones, 4 carry the message ACT HURT | play wire / right key / wrong key; spectrum or time view; $\binom{N}{K}$ slider; Decode Morse | 0:35 |
+| 6 | Morse Secret (inside Alon's receiver): 50 tones, 4 carry the message LIMP | play wire / right key / wrong key; spectrum or time view; $\binom{N}{K}$ slider; Decode Morse | 0:35 |
 | 7 | Output (pulled back from Alon's earpiece): the recovered message and three takeaways | none | 0:20 |
 
 Stations 2–4 use the single-tone circuit ($N = 1$, key at 1 kHz). Station 5 is the live audio climax (station 6 adds the Morse secret):
@@ -155,9 +155,9 @@ Station 6's Morse audio is pre-rendered (standard-library Python, takes a few se
 python voices/make_morse_tones.py   # writes voices/morse_50_wire.wav, morse_alon_correct.wav, morse_alon_wrong.wav and data/morse_audio.js
 ```
 
-The message is ACT HURT (`.- -.-. - / .... ..- .-. -`), with 80 ms Morse elements (5.52 s in all).
+The message is LIMP (`.-.. .. -- .--.`), with 150 ms Morse elements (dot 150 ms, dash 450 ms; 6.45 s in all).
 It keeps 25 of 50 tones (400–3400 Hz) on in every element; a mark has all 4 secret key tones on, a space at most one.
-Alon's output is an exact simulation of his 4 parallel series-LC band-passes ($Q = 30$) into $R_L$.
+Alon's output is an exact simulation of his 4 parallel series-LC band-passes into $R_L = 10\,\Omega$. Every branch has the same $L = 100$ mH, so every band-pass has bandwidth $\Delta f = R_L/2\pi L \approx 16$ Hz (tones are 61 Hz apart) and time constant $\tau = 2L/R_L = 20$ ms. A 150 ms dot is $7.5\,\tau$, so each dot and dash settles and decays fully: plain RLC transients, no detector or threshold.
 
 ## Tests
 

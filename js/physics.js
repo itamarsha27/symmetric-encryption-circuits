@@ -45,8 +45,8 @@
       N: 50, fMin: 400, fMax: 3400,                       // tones evenly spaced, rounded to whole Hz
       keys: Object.freeze([4, 17, 29, 43]),               // secret subset (indices into the 50 tones)
       wrongKeys: Object.freeze([9, 22, 33, 47]),          // "wrong key" demo
-      Q: 30, RL: 10,                                      // branch Q = w_i L_i / R_L, load [ohm]
-      dot: 0.08, text: 'ACT HURT', pad: 2,                // s per Morse element (dot); message; space elements at each end
+      L: 0.1, RL: 10,                                     // every branch's L [H], load [ohm]: df = R_L/(2 pi L) = 15.9 Hz, tau = 2L/R_L = 20 ms
+      dot: 0.15, text: 'LIMP', pad: 2,                    // s per Morse element (dot = 150 ms = 7.5 tau); message; space elements at each end
       tonesOn: 25, markDecoys: 21, pSpaceKey: 0.5,        // per element: tones on, decoys in a mark, P(one key tone in a space)
       Nchoices: Object.freeze([20, 50, 100]), Kmin: 1, Kmax: 12,   // combinatorics panel
       guessesPerSecond: 1e9,                              // brute-force speed used for the "time to try all" readout
@@ -318,10 +318,12 @@
     return s.split(/0{7,}/).map((word) => word.split(/0{3,}/).map(letter).join('')).join(' ');
   }
 
-  /* Alon's branches: one series L_i C_i per key frequency, Q = w_i L_i / R_L  ->  L_i = Q R_L / w_i, C_i = 1/(w_i^2 L_i). */
-  function bpfBranches(freqs, Q, RL) {
+  /* Alon's branches: one series L C_i per key frequency, the same L in every branch, C_i = 1/(w_i^2 L).
+     With R_L each branch is a series RLC band-pass with bandwidth df = R_L/(2 pi L) and envelope time constant
+     tau = 2L/R_L = 1/(pi df), the same for every key (Q_i = w_i L / R_L grows with f_i). */
+  function bpfBranches(freqs, L) {
     return freqs.map((f0) => {
-      const w = TWO_PI * f0, L = (Q * RL) / w;
+      const w = TWO_PI * f0;
       return { f0, L, C: 1 / (w * w * L) };
     });
   }
