@@ -103,14 +103,18 @@ assert.deepStrictEqual(MA.keys, Array.from(MS.keys), 'morse_audio.js key matches
 assert.deepStrictEqual(MA.wrongKeys, Array.from(MS.wrongKeys), 'morse_audio.js wrong key matches'); passed++;
 assert.ok(MA.Q === MS.Q && MA.RL === MS.RL && MA.dot === MS.dot && MA.decodedText === MS.text, 'morse_audio.js circuit + timing match'); passed++;
 
-// Morse timing: TAU = - / .- / ..-  -> 21 elements + 2 x pad, 12 of them marks
+// Morse timing: ACT HURT = .- -.-. - / .... ..- .-. -  -> 65 elements (7 off between the words) + 2 x pad, 32 of them marks
+assert.strictEqual(MS.text, 'ACT HURT'); passed++;
+assert.strictEqual(P.morseCode(MS.text), '.- -.-. - / .... ..- .-. -'); passed++;
+assert.strictEqual(MA.morseAscii, P.morseCode(MS.text), 'morse_audio.js code matches'); passed++;
 const units = P.morseUnits(MS.text, MS.pad);
-assert.strictEqual(units.length, 21 + 2 * MS.pad); passed++;
-assert.strictEqual(units.filter(Boolean).length, 12); passed++;
+assert.strictEqual(units.length, 65 + 2 * MS.pad); passed++;
+assert.strictEqual(units.filter(Boolean).length, 32); passed++;
 assert.strictEqual(units.map((u) => (u ? '1' : '0')).join(''), MA.units, 'element pattern matches the WAVs'); passed++;
-assert.strictEqual(P.morseDecode(units), 'TAU'); passed++;
+assert.strictEqual(P.morseDecode(units), 'ACT HURT'); passed++;
 assert.strictEqual(P.morseDecode(P.morseUnits('KEY', 2)), 'KEY'); passed++;
-close(units.length * MS.dot, 3.48, 1e-9, 'clip length [s]');
+assert.strictEqual(P.morseDecode(P.morseUnits('SOS NOW', 3)), 'SOS NOW'); passed++;
+close(units.length * MS.dot, 5.52, 1e-9, 'clip length [s]');
 
 // the encoding rules hold in every element of the generated schedule
 const keySet = new Set(MS.keys);
@@ -149,6 +153,10 @@ const simP = (env, e) => { const a = Math.round(e * fpe) + 2, b = Math.round((e 
 const ratio = pw.map((p, e) => simP(MA.env.correct, e) / p);
 const meanRatio = ratio.reduce((x, y) => x + y, 0) / ratio.length;
 close(meanRatio, 1, 0.1, 'WAV circuit simulation vs steady-state power');
+// the exact simulation (with ring-up / ring-down) still decodes: every mark's middle above every space's (right key)
+const simMk = units.map((u, e) => (u ? simP(MA.env.correct, e) : NaN)).filter((v) => v === v);
+const simSp = units.map((u, e) => (u ? NaN : simP(MA.env.correct, e))).filter((v) => v === v);
+assert.ok(Math.min(...simMk) > Math.max(...simSp), `WAV right key: marks ${Math.min(...simMk).toFixed(2)} > spaces ${Math.max(...simSp).toFixed(2)} V²`); passed++;
 // the wire's loudness gives nothing away: 25 tones in every element
 const wEnv = MA.env.wire.slice(2, -2);
 assert.ok(Math.max(...wEnv) / Math.min(...wEnv) < 1.6, 'wire RMS is flat'); passed++;

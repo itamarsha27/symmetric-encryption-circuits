@@ -1,4 +1,4 @@
-"""Generate the audio for slide 11 (secret-sharing multi-tone Morse).
+"""Generate the audio for station 6 (secret-sharing multi-tone Morse: the message ACT HURT).
 
 Usage:  python voices/make_morse_tones.py
 Output: voices/morse_50_wire.wav       the wire: 50 tones switching every Morse element (what Bituach Leumi hears)
@@ -26,9 +26,9 @@ N, F_MIN, F_MAX = 50, 400, 3400
 KEYS = [4, 17, 29, 43]
 WRONG = [9, 22, 33, 47]
 Q, RL = 30, 10.0                 # branch quality factor, load resistor [ohm]
-DOT = 0.12                       # s per Morse element
-TEXT = "TAU"
-PAD = 4                          # elements of "space" before and after the word
+DOT = 0.08                       # s per Morse element (dot); 80 ms = 15 words per minute
+TEXT = "ACT HURT"
+PAD = 2                          # elements of "space" before and after the message
 TONES_ON, MARK_DECOYS = 25, 21   # tones on per element; decoys on during a mark
 P_SPACE_KEY = 0.5                # chance that one random key tone is on during a space
 AMP = 1.0                        # V per tone on the wire
@@ -36,7 +36,7 @@ RAMP = 0.005                     # s raised-cosine switching ramp (no clicks)
 RATE, OVER = 16000, 2            # WAV rate; simulation runs at RATE * OVER
 SEED = 20261203
 PEAK = 0.8                       # WAV peak after normalization
-FRAME = 0.02                     # s, envelope frames for the plot
+FRAME = 0.01                     # s, envelope frames for the plot
 
 MORSE = {"A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....",
          "I": "..", "J": ".---", "K": "-.-", "L": ".-..", "M": "--", "N": "-.", "O": "---", "P": ".--.",
@@ -47,16 +47,27 @@ freqs = [round(F_MIN + i * (F_MAX - F_MIN) / (N - 1)) for i in range(N)]
 
 
 def morse_units(text):
-    """One boolean per dot-length element: dot = 1 on, dash = 3 on, 1 off inside a letter, 3 off between letters."""
+    """One boolean per dot-length element: dot = 1 on, dash = 3 on, 1 off inside a letter, 3 off between letters,
+       7 off between words."""
     u = [False] * PAD
-    for li, ch in enumerate(text):
-        if li:
-            u += [False] * 3
-        for si, sym in enumerate(MORSE[ch]):
-            if si:
-                u.append(False)
-            u += [True] * (1 if sym == "." else 3)
+    for wi, word in enumerate(text.split()):
+        if wi:
+            u += [False] * 7
+        for li, ch in enumerate(word):
+            if li:
+                u += [False] * 3
+            u += letter_units(ch)
     return u + [False] * PAD
+
+
+def letter_units(ch):
+    """Dot = 1 on, dash = 3 on, 1 off between the symbols of one letter."""
+    u = []
+    for si, sym in enumerate(MORSE[ch]):
+        if si:
+            u.append(False)
+        u += [True] * (1 if sym == "." else 3)
+    return u
 
 
 units = morse_units(TEXT)
@@ -188,14 +199,20 @@ files = {
     "wrong": write_wav(HERE / "morse_alon_wrong.wav", wrong, g_alon),
 }
 
-code = "   ".join(MORSE[c].replace("-", "−").replace(".", "·") for c in TEXT)
+def pretty(code):
+    return code.replace("-", "−").replace(".", "·")
+
+
+ascii_code = " / ".join(" ".join(MORSE[c] for c in w) for w in TEXT.split())   # .- -.-. - / .... ..- .-. -
+code = pretty(ascii_code)
 data = {
     "wire": base64.b64encode(files["wire"]).decode("ascii"),
     "correct": base64.b64encode(files["correct"]).decode("ascii"),
     "wrong": base64.b64encode(files["wrong"]).decode("ascii"),
     "morseText": code,
     "decodedText": TEXT,
-    "letters": [{"code": MORSE[c].replace("-", "−").replace(".", "·"), "letter": c} for c in TEXT],
+    "morseAscii": ascii_code,
+    "letters": [{"code": "/", "letter": " "} if c == " " else {"code": pretty(MORSE[c]), "letter": c} for c in TEXT],
     "freqs": freqs, "keys": KEYS, "wrongKeys": WRONG, "Q": Q, "RL": RL, "dot": DOT, "rate": RATE,
     "units": "".join("1" if u else "0" for u in units),
     "schedule": ["".join("1" if i in s else "0" for i in range(N)) for s in schedule],

@@ -46,7 +46,7 @@
       keys: Object.freeze([4, 17, 29, 43]),               // secret subset (indices into the 50 tones)
       wrongKeys: Object.freeze([9, 22, 33, 47]),          // "wrong key" demo
       Q: 30, RL: 10,                                      // branch Q = w_i L_i / R_L, load [ohm]
-      dot: 0.12, text: 'TAU', pad: 4,                     // s per Morse element; word; space elements at each end
+      dot: 0.08, text: 'ACT HURT', pad: 2,                // s per Morse element (dot); message; space elements at each end
       tonesOn: 25, markDecoys: 21, pSpaceKey: 0.5,        // per element: tones on, decoys in a mark, P(one key tone in a space)
       Nchoices: Object.freeze([20, 50, 100]), Kmin: 1, Kmax: 12,   // combinatorics panel
       guessesPerSecond: 1e9,                              // brute-force speed used for the "time to try all" readout
@@ -289,24 +289,33 @@
   }
 
   /* Morse timing in dot-length elements: dot 1 on, dash 3 on, 1 off inside a letter, 3 off between letters,
-     `pad` off elements at each end. Returns an array of booleans (true = mark). */
+     7 off between words, `pad` off elements at each end. Returns an array of booleans (true = mark). */
   function morseUnits(text, pad) {
     const u = new Array(pad).fill(false);
-    Array.from(text.toUpperCase()).forEach((ch, li) => {
-      if (li) u.push(false, false, false);
-      Array.from(MORSE[ch]).forEach((sym, si) => {
-        if (si) u.push(false);
-        for (let k = 0; k < (sym === '.' ? 1 : 3); k++) u.push(true);
+    text.toUpperCase().trim().split(/\s+/).forEach((word, wi) => {
+      if (wi) u.push(false, false, false, false, false, false, false);
+      Array.from(word).forEach((ch, li) => {
+        if (li) u.push(false, false, false);
+        Array.from(MORSE[ch]).forEach((sym, si) => {
+          if (si) u.push(false);
+          for (let k = 0; k < (sym === '.' ? 1 : 3); k++) u.push(true);
+        });
       });
     });
     return u.concat(new Array(pad).fill(false));
   }
 
-  /* Decode a mark/space element string back to letters (inverse of morseUnits). */
+  /* Morse code of a message as text: letters separated by a space, words by " / " (".- -.-. - / .... ..- .-. -"). */
+  function morseCode(text) {
+    return text.toUpperCase().trim().split(/\s+/).map((w) => Array.from(w).map((ch) => MORSE[ch]).join(' ')).join(' / ');
+  }
+
+  /* Decode a mark/space element string back to the message (inverse of morseUnits): 7+ off = word gap, 3+ off = letter gap. */
   function morseDecode(units) {
     const inv = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
     const s = units.map((b) => (b ? '1' : '0')).join('').replace(/^0+|0+$/g, '');
-    return s.split(/0{3,}/).map((letter) => inv[letter.split('0').map((r) => (r.length === 1 ? '.' : '-')).join('')] || '?').join('');
+    const letter = (l) => inv[l.split('0').map((r) => (r.length === 1 ? '.' : '-')).join('')] || '?';
+    return s.split(/0{7,}/).map((word) => word.split(/0{3,}/).map(letter).join('')).join(' ');
   }
 
   /* Alon's branches: one series L_i C_i per key frequency, Q = w_i L_i / R_L  ->  L_i = Q R_L / w_i, C_i = 1/(w_i^2 L_i). */
@@ -370,7 +379,7 @@
     resonantFrequency, qualityFactor, notchBandwidth, notchResponse,
     signalAt, channelWave, bobWave, bodeCurve, leakage, linspace, logspace,
     multiKeySet, multiNotchBranches, multiNotchResponse, multiBodeCurve, multiNotchSections, sectionsResponse,
-    morseFreqs, morseUnits, morseDecode, bpfBranches, bpfBankResponse, bpfBankCurve, morseElementPower, toneDuty, binomial,
+    morseFreqs, morseUnits, morseCode, morseDecode, bpfBranches, bpfBankResponse, bpfBankCurve, morseElementPower, toneDuty, binomial,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Physics;

@@ -165,7 +165,7 @@
         const T = units.length * M.dot;
         const morse = [], mt = [];
         units.forEach((u, e) => { mt.push(e * M.dot, (e + 1) * M.dot); morse.push(u ? 0.45 : 0.08, u ? 0.45 : 0.08); });
-        plot.setAxes({ x: { min: 0, max: T, label: 'Time (s)' }, y: { min: 0, max: 4.2, label: 'RMS in 20 ms (V)' } });
+        plot.setAxes({ x: { min: 0, max: T, label: 'Time (s)' }, y: { min: 0, max: 4.2, label: `RMS in ${Math.round(A.env.dt * 1000)} ms (V)` } });
         plot.opts.xName = 't'; plot.opts.hoverX = (v) => `${v.toFixed(2)} s`; plot.opts.hoverY = (v) => `${v.toFixed(2)} V`;
         plot.setStems([]);
         plot.setMarkers([]);
@@ -216,13 +216,16 @@
     }));
     bindSlider('morseK', { format: (v) => `${v}`, onInput: (v) => { K = v; count(); } });
 
-    // decoder
-    const dec = $('morseDecode'), out = $('morseOut');
-    out.innerHTML = A.letters.map((l) => `<span>${l.code} = <span class="letter">${l.letter}</span></span>`).join('')
-      + `<span class="word">${A.decodedText}</span>`;
+    // decoder: the Morse groups are always shown; the English letter under each group and the word appear on click
+    const dec = $('morseDecode'), out = $('morseOut'), codeEl = $('morseCode');
+    codeEl.innerHTML = A.letters.map((l) => (l.letter === ' '
+      ? '<span class="mg gap"><span class="c">/</span><span class="l"></span></span>'
+      : `<span class="mg"><span class="c">${l.code}</span><span class="l">${l.letter}</span></span>`)).join('');
+    out.innerHTML = `<span class="word">${A.decodedText}</span>`;
     dec.addEventListener('click', () => {
       const on = out.hidden;
       out.hidden = !on;
+      codeEl.classList.toggle('decoded', on);
       dec.setAttribute('aria-pressed', on ? 'true' : 'false');
       toggleChip(dec, on);
       dec.textContent = on ? 'Hide the English' : 'Decode Morse → English';

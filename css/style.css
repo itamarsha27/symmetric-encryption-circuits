@@ -341,11 +341,14 @@ body.presenter-mode .presenter { display: block; padding: 28px 36px; font-size: 
 .morse-count .v.long { font-size: clamp(22px, 6cqi, 30px); }
 .morse-panel .small { font-size: 22px; line-height: 1.35; }
 .morse-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.morse-row .chip { font-size: 22px; padding: 8px 12px; }
-.morse-code { font-size: 34px; font-weight: 700; letter-spacing: 0.06em; color: var(--bob); text-align: center; white-space: pre; }
-.morse-out { display: flex; justify-content: center; gap: 22px; font-size: 26px; }
-.morse-out .letter { font-weight: 700; color: var(--bob); }
-.morse-out .word { font-size: 34px; font-weight: 800; color: var(--bob); letter-spacing: 0.12em; }
+.morse-row .chip { font-size: 22px; padding: 6px 12px; }
+.morse-code { display: flex; justify-content: center; align-items: flex-start; gap: 16px; font-size: 30px; font-weight: 700; line-height: 0.95; color: var(--bob); white-space: nowrap; }
+.morse-code .mg { display: inline-flex; flex-direction: column; align-items: center; }
+.morse-code .mg.gap .c { color: var(--muted); font-weight: 400; }
+.morse-code .l { font-size: 24px; font-weight: 800; color: var(--ink); visibility: hidden; opacity: 0; transform: translateY(-6px); transition: opacity 250ms ease, transform 250ms ease; }
+.morse-code.decoded .l { visibility: visible; opacity: 1; transform: none; }
+.morse-out { display: flex; justify-content: center; flex: 1; }
+.morse-out .word { font-size: 34px; font-weight: 800; color: var(--bob); letter-spacing: 0.08em; white-space: nowrap; }
 
 /* ---------- station layouts ---------- */
 .dotsw { width: 14px; height: 14px; border-radius: 50%; background: currentColor; display: inline-block; }
