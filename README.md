@@ -48,7 +48,8 @@ After you drag a slider, the arrow keys go back to changing slides.
 | 8 | Checked in ngspice: start-up transient + AC sweep | hover | 0:20 |
 | 9 | Limitations: Bituach Leumi's spectrum | wire / output toggle | 0:20 |
 | 10 | N keys, N notches: live audio demo | $N$ = 1, 2, 3, 4, 50 key tones; play buttons on the 3 nodes; wrong key | 0:40 |
-| 11 | Takeaways + questions | none | 0:05 |
+| 11 | Secret sharing: 50 tones on the wire, 4 carry the Morse message (TAU) | play wire / Alon right key / Alon wrong key; spectrum or time view; $\binom{N}{K}$ slider; Decode Morse | 0:40 |
+| 12 | Takeaways + questions | none | 0:05 |
 
 Slides 4–7 use the single-tone circuit ($N = 1$, key at 1 kHz). Slide 10 is the live audio climax:
 Yuval adds $N$ key tones to his recorded voice, and Alon uses $N$ parallel $L_iC_i$ branches after $R$,
@@ -113,6 +114,15 @@ python voices/make_key_tone.py   # writes voices/key_tone.wav and data/audio_cli
 
 `data/audio_clips.js` holds the voice WAV as base64, because browsers block loading local files with `fetch()` when `index.html` is opened by double-click.
 
+Slide 11's Morse audio is pre-rendered (standard-library Python, takes a few seconds):
+
+```bash
+python voices/make_morse_tones.py   # writes voices/morse_50_wire.wav, morse_alon_correct.wav, morse_alon_wrong.wav and data/morse_audio.js
+```
+
+It keeps 25 of 50 tones (400–3400 Hz) on in every 120 ms Morse element; a mark has all 4 secret key tones on, a space at most one.
+Alon's output is an exact simulation of his 4 parallel series-LC band-passes ($Q = 30$) into $R_L$.
+
 ## Tests
 
 The website's math is checked against the ngspice results:
@@ -132,8 +142,8 @@ js/deck.js            slide navigation, notes, presenter window
 js/main.js            connects slides, sliders and plots
 js/audio.js           Web Audio engine for the N-key audio demo (slide 10)
 js/schematic.js       draws slide 10's circuit (N = 1..4 in full, N = 50 with ellipses)
-voices/               voice recording, key_tone.wav and the script that makes it
-data/                 ngspice results (slide 8) and the embedded voice clip (slide 10), generated
+voices/               voice recording, key_tone.wav, slide 11's Morse WAVs, and the scripts that make them
+data/                 ngspice results (slide 8), the embedded voice clip (slide 10) and Morse audio (slide 11), generated
 vendor/katex/         KaTeX (MIT licence) for offline LaTeX
 simulation/           Qucs-S schematic + ngspice netlist
 tests/                physics tests

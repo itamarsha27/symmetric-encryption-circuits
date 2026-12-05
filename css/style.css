@@ -241,3 +241,48 @@ body.presenter-mode .presenter { display: block; padding: 28px 36px; font-size: 
 .flow .node { flex: 1; border: 3px solid currentColor; border-radius: 18px; padding: 18px 16px; text-align: center; font-size: 32px; font-weight: 650; background: var(--panel); }
 .flow .node small { display: block; font-size: 23px; font-weight: 400; color: var(--muted); margin-top: 4px; }
 .flow .node.wire { border-style: dashed; }
+
+/* ---------- slide 11: secret-sharing multi-tone Morse ---------- */
+.slide.morse { padding-top: 64px; }
+.slide.morse h1 { font-size: 58px; margin-bottom: 12px; }
+.morse-demo { display: grid; grid-template-columns: 1fr 540px; grid-template-rows: auto minmax(0, 1fr); gap: 14px 36px; flex: 1; min-height: 0; }
+.morse-svg { grid-column: 1; grid-row: 1; width: 100%; }
+.morse-svg text { font-size: 17px; }
+.morse-svg .lbl, .morse-svg .boxtitle { font-size: 18px; }
+.morse-svg .bob-f { fill: var(--bob); font-weight: 600; }
+.morse-branches .wire { stroke: var(--bob); }
+.morse-demo .plot-area { grid-column: 1; grid-row: 2; }
+.morse-legend { align-items: center; gap: 22px; font-size: 23px; margin-bottom: 6px; }
+.c-muted { color: var(--muted); }
+.morse-legend > span[hidden] { display: none; }
+.morse-view { margin: 0 0 0 auto; grid-template-columns: auto auto; }
+.morse-view button, #morseNSeg button { font-size: 22px; padding: 4px 14px; }
+.morse-panel { grid-column: 2; grid-row: 1 / 3; gap: 8px; padding: 14px 22px; }
+.morse-sec { display: flex; flex-direction: column; gap: 8px; }
+.morse-sec + .morse-sec { border-top: 2px solid var(--line); padding-top: 8px; }
+.morse-panel h3 { font-size: 22px; }
+.morse-panel .listen-msg:empty { display: none; }
+.morse-panel .control input[type="range"] { margin: 4px 0; }
+.morse-play { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.node-play.inline { position: static; transform: none; padding: 4px 16px 4px 4px; gap: 12px; box-shadow: none; }
+.node-play.inline:hover { transform: scale(1.02); }
+.node-play.inline .ico { width: 40px; height: 40px; }
+.node-play.inline .ico::after { left: 15px; top: 10px; border-width: 10px 0 10px 15px; }
+.node-play.inline.playing .ico::after { left: 12px; top: 12px; width: 16px; height: 16px; }
+.node-play.inline .txt b { font-size: 24px; display: inline; }
+.node-play.inline .txt small { font-size: 22px; display: inline; margin-left: 10px; }
+#morseNSeg { display: inline-grid; grid-template-columns: repeat(3, auto); margin: 0; }
+.morse-h { display: flex; align-items: center; gap: 12px; }
+.morse-h h3 { flex: 1; }
+.morse-n { font-size: 26px; }
+.morse-panel .control label { font-size: 26px; align-items: center; }
+.morse-count { padding: 4px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.morse-count .k { font-size: 22px; }
+.morse-count .v { font-size: 34px; }
+.morse-panel .small { font-size: 22px; line-height: 1.35; }
+.morse-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.morse-row .chip { font-size: 22px; padding: 8px 12px; }
+.morse-code { font-size: 34px; font-weight: 700; letter-spacing: 0.06em; color: var(--bob); text-align: center; white-space: pre; }
+.morse-out { display: flex; justify-content: center; gap: 22px; font-size: 26px; }
+.morse-out .letter { font-weight: 700; color: var(--bob); }
+.morse-out .word { font-size: 34px; font-weight: 800; color: var(--bob); letter-spacing: 0.12em; }
