@@ -19,38 +19,38 @@ If something here changes, update this file in the same commit.
 | D6 | Charts | Own lightweight canvas plotter (`js/plot.js`), no chart library. | Offline, full control of look and hover behaviour. |
 | D7 | Math | KaTeX, **vendored** in `vendor/katex/` (no CDN). | Offline-safe LaTeX rendering. |
 | D8 | Simulation model | Exact **steady-state** phasor solution of the LTI circuit. Sources are **sines** (like SPICE `SIN()`). The start-up transient is not drawn (mentioned in speaker notes). | Instant updates while dragging sliders; matches ngspice after ~10 ms. |
-| D9 | Format | 16:9 slide stage scaled to any window, "PowerPoint vibe": one idea per slide, big type, progress bar. | Presenting from a projector. |
+| D9 | Format | 16:9 stage (1920×1080) scaled to any window, big type, one idea per stop, HUD progress bar (see D15). | Presenting from a projector. |
 | D11 | Frequency notation | Equations use angular frequency $\omega$ (the course's notation). Values are shown in rad/s **and** Hz, with $\omega = 2\pi f$ stated on slides 2 and 4. | The course works in $\omega$; the simulator and sliders use Hz. |
 | D12 | Simulator evidence | Slide 8 shows **real ngspice output** (transient from switch-on, AC sweep) next to our formula, instead of a picture of the simulator schematic. | Shows what the steady-state formula can't (start-up transient) and proves the formula matches a circuit simulator. |
 | D13 | Live audio (slide 10) | Slides 4–7 stay on the single-tone circuit. Slide 10 scales it: $N \in \{1, 2, 3, 4, 50\}$ key tones in series with Yuval's recorded voice, and $N$ parallel series-$L_iC_i$ branches after $R$ at Alon (every branch $Q = \omega_i L_i/R = 10$, $R = 10\,\Omega$: $L_i = QR/\omega_i$, $C_i = 1/(QR\omega_i)$). $N = 1..4$: the first $N$ of 350, 750, 1350, 2200 Hz, notches $f_i/10$ wide. $N = 50$: 250–3200 Hz (the speech band) evenly spaced in whole Hz (~60 Hz apart); the $Q = 10$ notches overlap, so the recovered voice sounds hollow (the bandwidth trade-off); the schematic uses ellipsis notation ($V_{k1..k3}, \dots, V_{k50}$; branches 1–3, ⋯, 50). Wire levels: voice peak 0.012, each key tone $0.9/\sqrt{N}$ (same key RMS for every $N$), random seeded phases. Key tones are exact double-precision sines looped from a 1 s buffer; one pre-settled bank (keys, wire, right-key and wrong-key notch chains) per $N$ runs all the time; choosing $N$ or the wrong key crossfades. Node 2 = the raw wire; node 3 = the same wire through Alon's exact parallel-branch circuit (`multiNotchSections`: its poles found numerically, $H(s)$ split into $N$ double-precision `IIRFilterNode` sections with a zero pair on each key), then a linear ×65 gain. Nodes 2 and 3 go to the speakers through a soft limiter (ceiling 0.95, linear below 0.85) that is after the circuit, never on the wire Alon receives. The $\lvert H(f)\rvert$ plot uses the exact parallel-branch formula (`multiNotchResponse`); the digital sections match it within 0.05 (bilinear warping) and are exactly 0 on every key. The voice is embedded as base64 in `data/audio_clips.js`. | The climax: one tone is easy to spot and doesn't mask speech, $N$ tones do, and the circuit stays linear. Embedding keeps double-click / offline use working. |
 | D14 | Secret-sharing multi-tone Morse (slide 11) | Yuval plays $N = 50$ tones, 400–3400 Hz evenly spaced (whole Hz). He and Alon share $K = 4$ key indices `[4, 17, 29, 43]` (645, 1441, 2176, 3033 Hz). The word TAU (`− ·− ··−`) is sent in Morse with 120 ms elements (dot 1, dash 3, 1 off inside a letter, 3 between letters, 4 off at each end: 29 elements, 3.48 s). In every element exactly 25 tones are on: a mark has all 4 key tones + 21 random decoys; a space has 0 or 1 random key tone (50/50) + decoys to 25. So the wire's loudness is flat and, over the clip, each tone is on about half the time. Alon: 4 series-$L_iC_i$ branches in parallel from the wire to $V_{out}$, $R_L = 10\,\Omega$ to ground, each $Q = \omega_i L_i / R_L = 30$ (the requested $Q = 15$ let neighbouring decoys, 61 Hz away, through so that marks and spaces overlapped). $\lvert H\rvert = 1$ on each key; 31 of the 46 decoys are below 0.2, the worst is 0.67. Right key: every mark's output power is above every space's (≈ 2.6× on average); wrong key `[9, 22, 33, 47]`: they overlap. Audio is pre-rendered by `voices/make_morse_tones.py` (exact 8-state circuit simulation, trapezoidal rule at 32 kHz with each resonance pre-warped; 16 kHz 16-bit WAVs) and embedded as base64 in `data/morse_audio.js`. The $\binom{N}{K}$ panel (N ∈ {20, 50, 100}, K 1–12) shows brute-force time at $10^9$ keys/s and says honestly that no search is needed: a key tone is on in every mark, so watching each tone over time exposes the key. | Shows a key the spectrum doesn't reveal, with only R, L, C at the receiver, and is honest about the timing leak. |\n
+| D15 | Camera over a hero image, device-anchored stations | The stage is `assets/hero_stage.png` (2752×1536, shown 1936×1080 at x = −8 px, loaded with a relative `<img>` so `file://` works): Yuval (left, phone), Bituach Leumi (lower centre, red phone on the tapped line), Alon (right, earpiece). Only one layer moves: `.camera` (the image + an SVG of dashes flowing along the copper wire, drawn in the image's own 2576×1438 grid and running only on the overview). deck.js sets its `transform: translate3d(...) scale3d(...)` and a CSS `transition` (no Web Animations, no per-frame JS). Each station has a camera in `CAMS` (js/deck.js): the device point in the image (Yuval's phone ≈ (11 %, 32 %), the tap ≈ (50 %, 72 %), Alon's earpiece ≈ (92 %, 30 %), Alon's receiver circuit ≈ (80 %, 46 %)), a zoom (1.45–2.7) and where that point lands on screen, beside or below the panel; the camera is clamped so the image always covers the stage. Between two different devices: pull back to most of the picture (scale 1.08, 320 ms), then dive (530 ms, `cubic-bezier(0.22, 1, 0.36, 1)`); within Alon's receiver (4–7) and to / from the overview: one 850 ms move. Station panels 2–7 are screen-space (1:1, crisp), `opacity: 0; visibility: hidden; pointer-events: none` unless active, and open with a `clip-path` circle growing from the device (plus a pulsing ring on the device) once the camera has nearly arrived. Plots redraw only on their own input or resize, never during a move; the N-key audio warm-up (≈ 1 s of work) runs 1.1 s after arrival and is skipped when the presenter moves on. | Starts from a picture of the real situation (a tapped phone call) and makes every move cheap: one transformed image, nothing redrawn. |
 ## 2. Rules the project must keep
 
 1. **Numbers match the simulator.** Physics functions must reproduce ngspice: $\lvert H(200\,\text{Hz})\rvert = 0.99945$, $\lvert H(2\,\text{kHz})\rvert = 0.99442$, $\lvert H(1\,\text{kHz})\rvert = 0$ (to $10^{-3}$). Checked by `tests/physics.test.js`.
-2. **Fits without scrolling.** Every slide fits the 16:9 stage at any window size.
+2. **Fits without scrolling.** Every station card (1800×930) fits the 16:9 stage at any window size; no internal scrollbars.
 3. **Readable from the back row.** No text smaller than 22 px at 1920×1080 stage size.
 4. **Works offline.** No network requests at runtime.
 5. **Sliders can't break anything.** Inputs are clamped; every displayed number is rounded.
-6. **Clicker-friendly navigation.** → / Space / PageDown = next, ← / PageUp = previous, Home / End, F = fullscreen, N = speaker notes, D = dark/light theme, `#n` in the URL opens slide *n*.
-7. **4-minute budget.** 12 slides; each has speaker notes with a target time (targets currently add up to 5:10, so trim slides 9–11 if time is short).
+6. **Clicker-friendly navigation.** → / ↓ / Space / PageDown = next station, ← / ↑ / PageUp = previous, Home / End, 1–7 = jump to a station, one mouse-wheel or trackpad gesture = one station, click a station pill to fly there; F = fullscreen, N = speaker notes, P = presenter window, D = dark/light theme. `#n` in the URL opens station *n*. A focused slider keeps its arrow keys.
+7. **4-minute budget.** 7 stations; each has speaker notes and a target time (`data-time`) that add up to 4:00.
 8. **One source of truth.** Circuit values live in one object (`DEFAULTS` in `js/physics.js`).
 
-## 3. Slide plan (target ≈ 4:00)
+## 3. Station plan (target 4:00)
 
-| # | Slide | Interactive part | Time |
+The camera moves over `assets/hero_stage.png` between 7 stations, each anchored on a device (D15). The bottom HUD has a progress bar and one pill per station.
+
+| # | Station (device) | Interactive part | Time |
 |---|---|---|---|
-| 1 | Title | none | 0:15 |
-| 2 | The problem: Yuval, Alon, Bituach Leumi, a shared secret | none | 0:25 |
-| 3 | Why Alon can't just "run the same circuit": $H^2(s) \neq 1$ | none | 0:20 |
-| 4 | The circuit: two sources in series ($V_k$, $V_m$; KVL) + RLC notch | schematic | 0:30 |
-| 5 | Encryption: what Bituach Leumi sees | slider $A_k$; toggle message overlay | 0:30 |
-| 6 | The key: resonance and $H(f)$ | sliders $L$, $C$, $R$; live $\omega_0$, $Q$, $\Delta f$ | 0:30 |
-| 7 | Decryption, and the wrong key | slider $f_k$; live leakage | 0:35 |
-| 8 | Checked in ngspice: real transient + AC sweep vs. formula | hover (pre-computed simulator data) | 0:20 |
-| 9 | Limitations: Bituach Leumi's spectrum, tolerances | spectrum toggle wire / output | 0:20 |
-| 10 | N keys, N notches: live audio | buttons $N$ = 1, 2, 3, 4, 50 (schematic, $\lvert H(f)\rvert$ and audio follow); play buttons on $V_m$, $V_{ch}$, $V_{out}$; wrong-key toggle | 0:40 |
-| 11 | Secret sharing: 50 tones on the wire, 4 carry the Morse message | play buttons (wire, Alon right key, Alon wrong key); Spectrum / Time view; $N$ ∈ {20, 50, 100} and $K$ slider for $\binom{N}{K}$; Decode Morse → English | 0:40 |
-| 12 | Takeaways + thanks | none | 0:05 |
+| 1 | Overview: the hero image with the signal flowing along the wire; title, the shared secret $\omega_0 = 1/\sqrt{LC}$, why $H^2 \neq 1$ | none | 0:30 |
+| 2 | Yuval (his phone): two sources in series (KVL), the single-notch schematic, amplitude masking in time | slider key amplitude (V); toggle message overlay | 0:40 |
+| 3 | Wire / FFT (Bituach Leumi's red-phone tap): time waveform and spectrum side by side (sines are LTI eigenfunctions) | wire follows $A_k$; spectrum toggle wire / Alon's output | 0:40 |
+| 4 | Alon Filter (his earpiece): $H(s)$, live $\lvert H(f)\rvert$; views Bode / Wrong key / ngspice | sliders $L$, $C$, $R$; slider $f_k$ with leakage; ngspice transient + AC vs. formula | 0:45 |
+| 5 | N-Notches (inside Alon's receiver): N keys, N parallel notches (Foster), live audio | buttons $N$ = 1, 2, 3, 4, 50; play buttons on $V_m$, $V_{ch}$, $V_{out}$; wrong-key toggle | 0:30 |
+| 6 | Morse Secret (inside Alon's receiver): 50 tones on the wire, 4 carry TAU | play buttons (wire, Alon right key, Alon wrong key); Spectrum / Time view; $N$ ∈ {20, 50, 100} and $K$ slider for $\binom{N}{K}$ (tabular digits, shrinks for 16-digit counts); Decode Morse → English | 0:35 |
+| 7 | Output (pulled back from Alon's earpiece): recovered waveform, 3 takeaways, thanks | none | 0:20 |
+
+The decisions above still use the old slide numbers: slides 1–3 → station 1, 4–5 → 2, 9 → 3, 6–8 → 4, 10 → 5, 11 → 6, 12 → 7.
 
 ## 4. Key functions
 
@@ -98,15 +98,17 @@ If something here changes, update this file in the same commit.
 
 | Function | Inputs | Output |
 |---|---|---|
-| `Deck.init({onEnter})` | callback `(slideIndex) => void` | sets up keys, scaling, hash routing |
-| `Deck.go(i)` / `Deck.next()` / `Deck.prev()` | slide index | changes slide |
+| `Deck.init({onEnter})` | callback `(stationIndex) => void` | builds the HUD pills, sets each panel's opening point, sets up keys, wheel, scaling, hash routing |
+| `Deck.go(i)` / `Deck.next()` / `Deck.prev()` | station index (document order of `.station`) | moves the camera (pull back + dive between devices, else one 850 ms move) and opens that panel |
+| `Deck.station(n)` | station number 1–7 | same as `Deck.go` for that station |
+| `Deck.scale` | | current stage scale (used by `Plot` for the canvas backing-store size) |
 
 ### `js/main.js`
 
 | Function | Inputs | Output |
 |---|---|---|
 | `bindSlider(id, {format, onInput})` | slider element id | wires value readout + callback |
-| `setupNKeySlide()` · `setupEncryptSlide()` · `setupKeySlide()` · `setupDecryptSlide()` · `setupSpiceSlide()` · `setupSpectrumSlide()` | none | builds that slide's plots and controls |
+| `setupEncryptSlide()` (2) · `setupWirePlot()`, `setupSpectrumSlide()` (3) · `setupKeySlide()`, `setupDecryptSlide()`, `setupSpiceSlide()`, `setupAlonViews()` (4) · `setupNKeySlide()`, `setupMorseSlide()` (5) · `setupOutputStation()` (6) | none | builds that station's plots and controls |
 
 ### `js/audio.js` (global `CircuitAudio`)
 
@@ -142,12 +144,13 @@ Simulator data is shipped as a `.js` file (not JSON + `fetch`) so it also loads 
 ## 5. Repository layout
 
 ```
-index.html            slides (all text lives here)
-css/style.css         theme, layout, 16:9 stage
+index.html            hero camera, station panels, HUD (all text lives here)
+css/style.css         theme, layout, 16:9 stage, camera and panels
+assets/hero_stage.png the overview picture the camera moves over
 js/physics.js         circuit math (single source of truth)
 js/plot.js            canvas plotter
-js/deck.js            slide navigation
-js/main.js            wires slides to physics + plots
+js/deck.js            camera (CAMS per station), HUD, notes, presenter window
+js/main.js            wires stations to physics + plots
 js/audio.js           Web Audio engine for the N-key audio demo
 js/schematic.js       SVG schematic (N ≤ 4 in full, N = 50 with ellipses)
 voices/               voice recording, key_tone.wav, make_key_tone.py, morse_*.wav, make_morse_tones.py

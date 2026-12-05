@@ -1,5 +1,5 @@
 /*
- * main.js — wires the slides to the physics and the plots (CONTRACT.md §4).
+ * main.js — wires the stations to the physics and the plots (CONTRACT.md §4).
  */
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
   function fmtW(f) { return `${Math.round(2 * Math.PI * f).toLocaleString('en-US')} rad/s`; }
   function fmtV(v) { return v < 0.01 ? '0 V' : v < 1 ? `${v.toFixed(2)} V` : `${v.toFixed(1)} V`; }
 
-  /* Wire a slider to its readout; blur after dragging so arrow keys go back to changing slides. */
+  /* Wire a slider to its readout; blur after dragging so arrow keys go back to moving the camera. */
   function bindSlider(id, { format, onInput }) {
     const el = $(id), out = $(id + 'Out');
     const update = () => {
@@ -33,35 +33,6 @@
   }
 
   function toggleChip(btn, on) { btn.classList.toggle('on', on); }
-
-  /* ---------- slide 1: decorative waveform ---------- */
-  function setupTitleWave() {
-    const cv = $('titleWave');
-    const ctx = cv.getContext('2d');
-    const comps = [...D.message, { A: 3, f: 1000, phase: 0 }];
-    function draw() {
-      const r = cv.getBoundingClientRect();
-      const s = window.Deck.scale || 1;
-      const w = r.width / s, h = r.height / s, dpr = (window.devicePixelRatio || 1) * s;
-      if (w < 2) return;
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const draw1 = (fn, color, width) => {
-        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
-        for (let x = 0; x <= w; x += 2) {
-          const t = (x / w) * 0.012;
-          const y = h / 2 - (fn(t) / 5.5) * (h / 2);
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      };
-      draw1((t) => P.signalAt(comps, t), css('--key'), 4);
-      draw1((t) => P.signalAt(D.message, t), css('--message'), 5);
-    }
-    new ResizeObserver(draw).observe(cv);
-    window.addEventListener('ne-redraw', draw);
-  }
 
   /* ---------- slide 5: encryption ---------- */
   function setupEncryptSlide() {
@@ -80,7 +51,7 @@
       $('encDb').textContent = `${(20 * Math.log10(Ak)).toFixed(0)} dB`;
       $('encLegendMsg').style.opacity = showMsg ? 1 : 0.35;
     }
-    bindSlider('encAk', { format: (v) => `${v} V`, onInput: (v) => { Ak = v; redraw(); } });
+    bindSlider('encAk', { format: (v) => `${v}`, onInput: (v) => { Ak = v; redraw(); } });
     $('encShowMsg').addEventListener('click', (e) => { showMsg = !showMsg; toggleChip(e.currentTarget, showMsg); redraw(); });
     window.addEventListener('ne-redraw', redraw);
   }
@@ -230,7 +201,9 @@
     }
     function count() {
       const c = P.binomial(N, K);
-      $('morseCount').textContent = c.toLocaleString('en-US');
+      const countEl = $('morseCount');
+      countEl.textContent = c.toLocaleString('en-US');
+      countEl.classList.toggle('long', countEl.textContent.length > 13);   // e.g. C(100, 12) has 16 digits
       const spacePct = Math.round((100 * M.pSpaceKey * Math.min(1, K - 1)) / K);
       $('morseNote').textContent = `Brute force at 10⁹ keys/s: ${fmtTime(Number(c) / M.guessesPerSecond)}. `
         + `Honestly, no search is needed: a key tone is on in every mark (and ${spacePct}% of spaces), decoys at random.`;
@@ -462,18 +435,59 @@
       toggleChip(e.currentTarget, on);
     });
     $('nkeyStop').addEventListener('click', () => audio.stop());
-    // number keys set N while this slide is showing: 1-4, and 5 for N = 50
-    const slide = $('listenSlide');
-    document.addEventListener('keydown', (e) => {
-      if (!slide.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = Number(e.key);
-      if (k >= 1 && k <= 4) selectN(k);
-      else if (k === 5) selectN(MK.dense.N);
-    });
     window.addEventListener('ne-redraw', update); // re-colour on theme change
     update();
     renderNodes({ node: 0 });
     return audio;
+  }
+
+  /* ---------- station 3: the wire, as Bituach Leumi records it (follows Yuval's A_k slider) ---------- */
+  function setupWirePlot() {
+    const plot = new Plot($('wirePlot'), Object.assign({
+      x: { min: 0, max: 10, label: 'Time (ms)' }, y: { min: -12.5, max: 12.5, label: 'Voltage (V)' },
+    }, msOpts));
+    const slider = $('encAk');
+    function redraw() {
+      const Ak = Number(slider.value);
+      const ch = P.channelWave([...D.message, { A: Ak, f: D.key.f, phase: 0 }], tArr);
+      plot.setAxes({ y: { min: -(Ak + 2.5), max: Ak + 2.5 } });
+      plot.setSeries([{ x: tMs, y: ch, color: css('--eve'), width: 3, name: 'V_ch' }]);
+    }
+    slider.addEventListener('input', redraw);
+    redraw();
+    window.addEventListener('ne-redraw', redraw);
+  }
+
+  /* ---------- station 4: Bode / wrong key / ngspice views share one card ---------- */
+  function setupAlonViews() {
+    const card = $('alonView').closest('.station');
+    const buttons = Array.from($('alonView').querySelectorAll('button'));
+    function show(view) {
+      card.querySelectorAll('[data-view]').forEach((el) => {
+        if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', String(el.dataset.view === view));
+        else el.hidden = el.dataset.view !== view;
+      });
+      // a canvas that was display:none gets its size from its own ResizeObserver: only that plot redraws
+    }
+    buttons.forEach((b) => b.addEventListener('click', () => { show(b.dataset.view); b.blur(); }));
+    show('bode');
+  }
+
+  /* ---------- station 6: Alon's recovered output ---------- */
+  function setupOutputStation() {
+    const plot = new Plot($('outPlot'), Object.assign({
+      x: { min: 0, max: 10, label: 'Time (ms)' }, y: { min: -2.5, max: 2.5, label: 'Voltage (V)' },
+    }, msOpts));
+    const msg = P.channelWave(D.message, tArr);
+    const out = P.bobWave([...D.message, D.key], D.circuit, tArr);
+    function redraw() {
+      plot.setSeries([
+        { x: tMs, y: out, color: css('--bob'), width: 4, name: 'V_out' },
+        { x: tMs, y: msg, color: css('--message'), width: 4, dash: [14, 10], name: 'V_m' },
+      ]);
+    }
+    redraw();
+    window.addEventListener('ne-redraw', redraw);
   }
 
   /* ---------- boot ---------- */
@@ -490,23 +504,30 @@
     const origRedraw = Plot.redrawAll;
     Plot.redrawAll = function () { origRedraw(); window.dispatchEvent(new Event('ne-redraw')); };
 
-    // the listen slide: warm up the audio on arrival (so Alon's 1.6 Hz notches are settled before the
-    // first click), stop it whenever we leave. Browsers only allow audio after a click or key press.
-    let listenAudio = null, morseAudio = null;
+    // the N-notches station: warm up the audio after arrival (so Alon's 1.6 Hz notches are settled before
+    // the first click), stop it whenever we leave. Browsers only allow audio after a click or key press.
+    // Building the banks blocks the page for about a second, so it waits until the camera has landed and
+    // the panel is open, and is cancelled if the presenter has already moved on.
+    let listenAudio = null, morseAudio = null, warmTimer = null;
+    const WARM_DELAY_MS = 1100;
     const listenSlide = $('listenSlide'), morseSlide = $('morseSlide');
     Deck.init({ onEnter: () => {
       if (morseAudio && !morseSlide.classList.contains('active')) morseAudio.stop();
+      clearTimeout(warmTimer);
       if (!listenAudio) return;
-      if (!listenSlide.classList.contains('active')) listenAudio.stop();
-      else if (!navigator.userActivation || navigator.userActivation.hasBeenActive) listenAudio.prepare();
+      if (!listenSlide.classList.contains('active')) { listenAudio.stop(); return; }
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      warmTimer = setTimeout(() => { if (listenSlide.classList.contains('active')) listenAudio.prepare(); }, WARM_DELAY_MS);
     } });
-    setupTitleWave();
     listenAudio = setupNKeySlide();
     setupEncryptSlide();
+    setupWirePlot();
     setupKeySlide();
     setupDecryptSlide();
     setupSpectrumSlide();
     setupSpiceSlide();
+    setupAlonViews();
+    setupOutputStation();
     morseAudio = setupMorseSlide();
   }
 
