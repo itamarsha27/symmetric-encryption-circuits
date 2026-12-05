@@ -13,6 +13,39 @@ Design values: $L = 10\,\text{mH}$, $C = 2.533\,\mu\text{F}$, $R = 10\,\Omega$ â
 
 ---
 
+## This branch: `yoav-3d-spatial-deck` (spatial phone-zoom version)
+
+The team has two versions of the same talk to compare. Both have the same physics, plots, audio, ngspice data and tests. Only the way the deck is presented is different.
+
+| | `yoav-work-on-simulation` (classic) | `yoav-3d-spatial-deck` (this branch) |
+|---|---|---|
+| Format | 12 slides, one after another | 7 stations on one picture, with a camera that zooms between them |
+| Opening | title slide | `assets/hero_stage.png`: Yuval on his phone, Bituach Leumi tapping the line with a red phone, Alon with his earpiece, and a live animated signal flowing along the copper wire |
+| Moving between parts | slide change | the camera pulls back so the audience sees the wire, then dives into the next person's device (320 ms + 530 ms) |
+| Navigation | progress bar | bottom HUD with 7 clickable station pills (`1. Overview` â€¦ `7. Output`), keys 1â€“7 |
+
+What this branch adds:
+
+- **7-station spatial stage (2.5D):** each station is tied to a device in the picture. Station 2 is Yuval's phone and station 3 is Bituach Leumi's red-phone tap. Station 4 is Alon's earpiece, and stations 5 (N-Notches) and 6 (Morse Secret) zoom inside Alon's receiver. Station 7 pulls back from the earpiece to show the output. Each station's panel opens out of its device.
+- **Live signal flow:** on the overview, dashes run along the copper wire from Yuval's phone to the tap, up its coiled cord, and on to Alon's earpiece.
+- **Zero-lag CSS 3D transitions:** only the picture moves, using a plain CSS transition on `translate3d` + `scale3d`. Panels are drawn 1:1 in screen space and stay hidden unless active. Nothing is redrawn while the camera moves.
+- **Device-anchored zoom targets:** the `CAMS` table in `js/deck.js` holds, for each station, the device point in the picture, the zoom, and where that point lands on screen.
+- **Bottom HUD navigation:** a progress bar, 7 station pills, and theme / fullscreen / notes buttons.
+
+Switch between the two versions (commit or stash your own changes first):
+
+```bash
+git fetch origin
+git checkout yoav-work-on-simulation   # classic 12-slide version
+git checkout yoav-3d-spatial-deck      # this 3D spatial version
+```
+
+Then open `index.html` (double-click works; everything runs offline).
+
+**Hebrew 4-minute presentation script, a split for 4 presenters, and points for team discussion:** [`PRESENTATION_GUIDE_HE.md`](PRESENTATION_GUIDE_HE.md).
+
+---
+
 ## Open the slides
 
 - **Locally:** double-click `index.html`. It works fully offline (no internet needed in class).
@@ -33,7 +66,7 @@ Design values: $L = 10\,\text{mH}$, $C = 2.533\,\mu\text{F}$, $R = 10\,\Omega$ â
 | **P** | presenter window: notes, next station, target time and a 4:00 timer. Keep it on the laptop screen and the slides on the projector |
 | **D** | dark / light theme |
 
-Click a station pill in the bottom bar, or a dimmed card, to fly there. Add `#4` to the URL to open station 4 directly.
+Click a station pill in the bottom bar to fly there. Add `#4` to the URL to open station 4 directly.
 Hover any plot to read exact values. After you drag a slider, the arrow keys go back to moving the camera.
 
 ## Stations
@@ -137,6 +170,7 @@ node tests/physics.test.js
 
 ```
 index.html            hero camera, station panels, HUD (all text lives here)
+PRESENTATION_GUIDE_HE.md  Hebrew 4-minute script, presenter split, team discussion points
 assets/hero_stage.png the overview picture (Yuval, Bituach Leumi, Alon)
 css/style.css         theme, layout, 16:9 stage
 js/physics.js         circuit math (single source of truth)
