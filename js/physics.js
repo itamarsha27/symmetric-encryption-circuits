@@ -44,7 +44,7 @@
     morseShare: Object.freeze({
       N: 50, fMin: 400, fMax: 3400,                       // tones evenly spaced, rounded to whole Hz
       keys: Object.freeze([4, 17, 29, 43]),               // secret subset (indices into the 50 tones)
-      wrongKeys: Object.freeze([9, 22, 33, 47]),          // "wrong key" demo
+      wrongKeys: Object.freeze([9, 21, 24, 35]),          // "wrong key" demo: 951, 1686, 1869, 2543 Hz, >= 245 Hz from every key
       L: 0.1, RL: 10,                                     // every branch's L [H], load [ohm]: df = R_L/(2 pi L) = 15.9 Hz, tau = 2L/R_L = 20 ms
       dot: 0.15, text: 'LIMP', pad: 2,                    // s per Morse element (dot = 150 ms = 7.5 tau); message; space elements at each end
       tonesOn: 25, markDecoys: 21, pSpaceKey: 0.5,        // per element: tones on, decoys in a mark, P(one key tone in a space)

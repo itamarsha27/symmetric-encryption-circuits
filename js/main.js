@@ -171,7 +171,7 @@
         plot.setMarkers([]);
         plot.setSeries([
           { x: tEnv, y: A.env.wire, color: css('--eve'), width: 3, name: 'wire' },
-          { x: tEnv, y: A.env.wrong, color: css('--muted'), width: 3, dash: [10, 8], name: 'wrong key' },
+          { x: tEnv, y: A.env.wrong, color: css('--muted'), width: 3, dash: [10, 8], name: `wrong key (${A.wrongKeys.map((i) => freqs[i]).join(', ')} Hz)` },
           { x: tEnv, y: A.env.correct, color: css('--bob'), width: 4, name: 'Alon' },
           { x: mt, y: morse, color: css('--key'), width: 4, name: 'Morse' },
         ]);

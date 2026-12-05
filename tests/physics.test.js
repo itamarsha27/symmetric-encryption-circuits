@@ -153,6 +153,19 @@ const brW = P.bpfBranches(MS.wrongKeys.map((i) => mFreqs[i]), MS.L);
 const pwW = P.morseElementPower(MA.schedule, mFreqs, MS.RL, brW, 1);
 const mkW = pwW.filter((_, e) => units[e]), spW = pwW.filter((_, e) => !units[e]);
 assert.ok(Math.min(...mkW) < Math.max(...spW), 'wrong key: marks and spaces overlap'); passed++;
+// the wrong key is 4 decoys far from every key tone, so no Morse leaks through the skirts
+const wrongHz = MS.wrongKeys.map((i) => mFreqs[i]), keyHz = MS.keys.map((i) => mFreqs[i]);
+assert.deepStrictEqual(wrongHz, [951, 1686, 1869, 2543]); passed++;
+assert.ok(MS.wrongKeys.every((i) => !keySet.has(i)), 'wrong key uses decoys only'); passed++;
+assert.ok(wrongHz.every((w) => keyHz.every((k) => Math.abs(w - k) >= 240)), 'every wrong tone >= 240 Hz from every key'); passed++;
+assert.ok(keyHz.every((k) => P.bpfBankResponse(k, MS.RL, brW) < 0.05), 'wrong bank passes under 5 % of any key tone'); passed++;
+// ... and on this schedule the 4 wrong tones never go silent together nor all sound together, uncorrelated with the Morse
+const wrongCount = units.map((_, e) => MS.wrongKeys.filter((i) => MA.schedule[e][i] === '1').length);
+assert.ok(wrongCount.every((c) => c >= 1 && c <= 3), 'wrong key: 1 to 3 of its tones on in every element'); passed++;
+const pearson = (x, y) => { const n = x.length, mx = x.reduce((a, b) => a + b) / n, my = y.reduce((a, b) => a + b) / n;
+  let sxy = 0, sxx = 0, syy = 0; for (let k = 0; k < n; k++) { sxy += (x[k] - mx) * (y[k] - my); sxx += (x[k] - mx) ** 2; syy += (y[k] - my) ** 2; }
+  return sxy / Math.sqrt(sxx * syy); };
+assert.ok(Math.abs(pearson(wrongCount, units.map(Number))) < 0.1, 'wrong key activity uncorrelated with LIMP'); passed++;
 // the exact circuit simulation in the WAV agrees with the steady-state estimate (mean of each element's middle)
 const fpe = MS.dot / MA.env.dt;
 // mean power over the last 60 % of each element (it starts 60 ms = 3 tau in, once the branches have settled)
@@ -160,6 +173,10 @@ const simP = (env, e) => { const a = Math.round((e + 0.4) * fpe), b = Math.round
 const ratio = pw.map((p, e) => simP(MA.env.correct, e) / p);
 const meanRatio = ratio.reduce((x, y) => x + y, 0) / ratio.length;
 close(meanRatio, 1, 0.1, 'WAV circuit simulation vs steady-state power');
+// wrong key in the WAV: never a silent gap (every settled element above 0.5 V RMS), about as loud as the right key
+assert.ok(units.every((_, e) => simP(MA.env.wrong, e) > 0.25), 'WAV wrong key: no silent element'); passed++;
+const rmsAll = (env) => Math.sqrt(env.reduce((s, v) => s + v * v, 0) / env.length);
+close(rmsAll(MA.env.wrong) / rmsAll(MA.env.correct), 1, 0.15, 'wrong key as loud as the right key');
 // the exact simulation (with ring-up / ring-down) still decodes: every mark's middle above every space's (right key)
 const simMk = units.map((u, e) => (u ? simP(MA.env.correct, e) : NaN)).filter((v) => v === v);
 const simSp = units.map((u, e) => (u ? NaN : simP(MA.env.correct, e))).filter((v) => v === v);

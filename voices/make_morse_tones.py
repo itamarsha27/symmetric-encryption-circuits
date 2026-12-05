@@ -27,7 +27,7 @@ ROOT = HERE.parent
 
 N, F_MIN, F_MAX = 50, 400, 3400
 KEYS = [4, 17, 29, 43]
-WRONG = [9, 22, 33, 47]
+WRONG = [9, 21, 24, 35]          # 951, 1686, 1869, 2543 Hz: >= 245 Hz from every key; on this schedule never all off or all on, uncorrelated with LIMP (see tests)
 LB, RL = 0.1, 10.0               # inductance of every branch [H], load resistor [ohm]: df = RL/(2 pi LB), tau = 2 LB/RL
 DOT = 0.15                       # s per Morse element (dot = 150 ms, dash = 450 ms): 7.5 tau, so the filters settle
 TEXT = "LIMP"

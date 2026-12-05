@@ -340,7 +340,7 @@
                 <div class="morse-play">
                   <button class="node-play inline" type="button" data-clip="wire" style="--c:var(--eve)" aria-pressed="false"><span class="ico"></span><span class="txt"><b>1 · Wire</b><small>Bituach Leumi: 50 tones</small></span></button>
                   <button class="node-play inline" type="button" data-clip="correct" style="--c:var(--bob)" aria-pressed="false"><span class="ico"></span><span class="txt"><b>2 · Alon, right key</b><small>4 band-passes: Morse</small></span></button>
-                  <button class="node-play inline" type="button" data-clip="wrong" style="--c:var(--muted)" aria-pressed="false"><span class="ico"></span><span class="txt"><b>3 · Alon, wrong key</b><small>4 other tones: random</small></span></button>
+                  <button class="node-play inline" type="button" data-clip="wrong" style="--c:var(--muted)" aria-pressed="false"><span class="ico"></span><span class="txt"><b>3 · Alon, wrong key</b><small>4 decoys: random</small></span></button>
                 </div>
                 <div class="small listen-msg" id="morseMsg"></div>
               </div>
@@ -365,7 +365,7 @@
             </div>
           </div>
           <aside class="notes">
-            <p><b>0:30.</b> Now Yuval switches tones in time, so his transmitter is no longer LTI. 25 of 50 tones are on in every 150&nbsp;ms element; a Morse mark has all 4 secret key tones on, a space at most one. Click <b>1</b>: busy chatter with constant loudness, and over the clip all 50 lines look alike. Alon: 4 series-LC band-passes into $R_L$, all with the same $L = 100$&nbsp;mH, so each has bandwidth $\Delta f = R_L/2\pi L \approx 16$&nbsp;Hz (the tones are 61&nbsp;Hz apart) and time constant $\tau = 2L/R_L = 20$&nbsp;ms. A dot lasts 150&nbsp;ms, so $T_{dit} \gg \tau$: every dot and dash rings up and dies away fully, just the RLC step response (ZSR + ZIR). No detector, only R, L, C. Click <b>2</b>: the chord pulses out Morse. <b>3</b>: wrong key, random beeps. Key space $\binom{50}{4} = 230{,}300$, but be honest: a key tone is on in every mark, so watching each tone over time exposes it. <b>Decode</b>: the English letters appear under each Morse group, and the message is LIMP.</p>
+            <p><b>0:30.</b> Now Yuval switches tones in time, so his transmitter is no longer LTI. 25 of 50 tones are on in every 150&nbsp;ms element; a Morse mark has all 4 secret key tones on, a space at most one. Click <b>1</b>: busy chatter with constant loudness, and over the clip all 50 lines look alike. Alon: 4 series-LC band-passes into $R_L$, all with the same $L = 100$&nbsp;mH, so each has bandwidth $\Delta f = R_L/2\pi L \approx 16$&nbsp;Hz (the tones are 61&nbsp;Hz apart) and time constant $\tau = 2L/R_L = 20$&nbsp;ms. A dot lasts 150&nbsp;ms, so $T_{dit} \gg \tau$: every dot and dash rings up and dies away fully, just the RLC step response (ZSR + ZIR). No detector, only R, L, C. Click <b>2</b>: the chord pulses out Morse. <b>3</b>: wrong key, 4 decoy tones (951, 1686, 1869, 2543&nbsp;Hz), each far from Yuval's keys and switching at random: a steady babble, never silent, no rhythm, just as loud. Key space $\binom{50}{4} = 230{,}300$, but be honest: a key tone is on in every mark, so watching each tone over time exposes it. <b>Decode</b>: the English letters appear under each Morse group, and the message is LIMP.</p>
           </aside>
         </section>
         <!-- ===================== STATION 6: OUTPUT + TAKEAWAYS ===================== -->
