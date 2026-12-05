@@ -1,9 +1,11 @@
-/* style.css — theme + 16:9 stage. Design size 1920×1080, scaled to fit (CONTRACT.md D9). */
+/* style.css — theme + 16:9 stage: a camera over the hero image, with screen-space station panels. Design size 1920×1080, scaled to fit (CONTRACT.md D9). */
 
 :root {
   --font-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --bg: #e9e7e1;
   --paper: #fbfaf7;
+  --copper: #b8692e;
+  --copper-hi: #f0b27a;
   --panel: #ffffff;
   --ink: #16161d;
   --muted: #6b6a66;
@@ -15,10 +17,14 @@
   --eve: #7a4cc2;
   --good: #109d6b;
   --bad: #d23b3b;
+  --stage-bg: #e8e6df;
+  --gridline: rgba(22, 22, 29, 0.06);
 }
 html[data-theme="dark"] {
   --bg: #0b0b0e;
   --paper: #15151a;
+  --copper: #d4813f;
+  --copper-hi: #ffd2a1;
   --panel: #1d1d24;
   --ink: #f1efe9;
   --muted: #a3a199;
@@ -30,6 +36,8 @@ html[data-theme="dark"] {
   --eve: #b08cff;
   --good: #2fcf93;
   --bad: #ff6b6b;
+  --stage-bg: #09090c;
+  --gridline: rgba(241, 239, 233, 0.05);
 }
 
 * { box-sizing: border-box; }
@@ -39,24 +47,77 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   position: absolute; left: 50%; top: 50%;
   width: 1920px; height: 1080px;
   transform-origin: center center;
-  background: var(--paper);
+  background: var(--stage-bg);
   overflow: hidden;
   box-shadow: 0 10px 60px rgba(0, 0, 0, 0.18);
 }
 
-/* ---------- slides ---------- */
-.slide {
-  position: absolute; inset: 0;
-  padding: 84px 112px 110px;
-  display: flex; flex-direction: column;
-  opacity: 0; visibility: hidden;
-  transform: translateX(40px);
-  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
-  font-size: 34px; line-height: 1.45;
-}
-.slide.past { transform: translateX(-40px); }
-.slide.active { opacity: 1; visibility: visible; transform: none; }
-.slide .notes { display: none; }
+[hidden] { display: none !important; }
+
+/* ---------- camera over the hero image (CONTRACT.md D17) ----------
+   .camera holds the image and the wire overlay; deck.js sets its transform (translate3d + scale3d) and its
+   transition. Only this one layer moves; the station panels are screen-space (1:1, crisp). */
+.camera-view { position: absolute; inset: 0; overflow: hidden; background: #05070c; }
+.camera { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1); transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hero { position: absolute; left: -8px; top: 0; width: 1936px; height: 1080px; display: block; user-select: none; }
+.wire-flow { position: absolute; left: -8px; top: 0; width: 1936px; height: 1080px; overflow: visible; opacity: 0; transition: opacity 350ms ease; }
+.wire-flow path { fill: none; stroke-linecap: round; }
+.wire-flow .glow { stroke-width: 22; opacity: 0.28; stroke-dasharray: 60 140; animation: wire-run 1.6s linear infinite paused; }
+.wire-flow .dash { stroke-width: 8; stroke-dasharray: 60 140; animation: wire-run 1.6s linear infinite paused; }
+.wire-flow .k { stroke: #ffb27a; } .wire-flow .e { stroke: #d39bff; }
+.stage.at-1 .wire-flow { opacity: 1; }
+.stage.at-1 .wire-flow path { animation-play-state: running; }
+@keyframes wire-run { to { stroke-dashoffset: -200; } }
+/* a pulsing ring on the zoomed device, in screen space */
+.device-ring { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
+  border: 5px solid var(--ring, var(--key)); box-shadow: 0 0 24px var(--ring, var(--key)); opacity: 0; pointer-events: none; transition: opacity 300ms ease; }
+.device-ring.on { opacity: 0.9; animation: ring-pulse 1.8s ease-in-out infinite; }
+@keyframes ring-pulse { 0%, 100% { transform: scale(0.85); } 50% { transform: scale(1.08); } }
+
+.station .notes { display: none; }
+/* station panels 2–7: screen space, hidden unless active; they open out of the device (clip-path from the ring) */
+.panels { position: absolute; inset: 0 0 84px 0; pointer-events: none; }
+.station.panel { position: absolute; display: flex; flex-direction: column; padding: 22px 40px 24px; font-size: 30px; line-height: 1.4;
+  border-radius: 30px; background: color-mix(in srgb, var(--paper) 95%, transparent); color: var(--ink);
+  border: 3px solid color-mix(in srgb, var(--pc, var(--line)) 70%, transparent);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 34px color-mix(in srgb, var(--pc, transparent) 30%, transparent);
+  opacity: 0; visibility: hidden; pointer-events: none; clip-path: circle(0px at var(--ox, 50%) var(--oy, 50%));
+  transition: opacity 300ms ease, clip-path 300ms ease, visibility 0s linear 300ms; }
+.station.panel.active { opacity: 1; visibility: visible; pointer-events: auto; clip-path: circle(2600px at var(--ox, 50%) var(--oy, 50%));
+  transition: opacity 350ms ease var(--open-delay, 0ms), clip-path 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--open-delay, 0ms), visibility 0s linear var(--open-delay, 0ms); }
+.station.panel .kicker { margin-bottom: 2px; }
+.station.panel h1 { font-size: 48px; margin: 0 0 12px; }
+/* panel boxes: the zoomed device stays visible beside (or below) its panel */
+.station.panel[data-station="2"] { left: 330px; top: 24px; width: 1566px; height: 900px; --pc: var(--key); }
+.station.panel[data-station="2"] .yuval-demo { grid-template-columns: 780px minmax(0, 1fr); }
+.station.panel[data-station="2"] .panel-row { flex-wrap: wrap; row-gap: 10px; }
+.station.panel[data-station="2"] .panel-row .control { min-width: 0; flex: 1 1 100%; }
+.station.panel[data-station="3"] { left: 40px; top: 20px; width: 1840px; height: 730px; --pc: var(--eve); }
+.station.panel[data-station="3"] ul.wire-points { font-size: 23px; gap: 18px; }
+.station.panel[data-station="3"] ul.wire-points li { padding: 8px 16px; }
+.station.panel[data-station="4"] { left: 24px; top: 24px; width: 1566px; height: 900px; --pc: var(--bob); }
+.station.panel[data-station="5"] { left: 24px; top: 24px; width: 1600px; height: 900px; --pc: var(--bob); }
+.station.panel[data-station="6"] { left: 24px; top: 24px; width: 1600px; height: 900px; --pc: var(--bob); }
+.station.panel[data-station="7"] { left: 24px; top: 24px; width: 1566px; height: 900px; --pc: var(--bob); }
+
+/* station 1: screen-space title over the wide shot */
+.station.overview { position: absolute; inset: 0 0 84px 0; z-index: 3; padding: 30px 80px 56px; display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s linear 300ms; font-size: 32px; line-height: 1.4; }
+.station.overview.active { opacity: 1; visibility: visible; transition: opacity 350ms ease var(--open-delay, 0ms), visibility 0s linear var(--open-delay, 0ms); }
+.ov-bottom { align-self: stretch; }
+.ov-top, .ov-box { background: color-mix(in srgb, var(--paper) 88%, transparent); border-radius: 26px; padding: 22px 34px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12); }
+.ov-top { max-width: 1080px; padding: 14px 34px; text-align: center; }
+.ov-top h1 { font-size: 50px; margin: 0 0 4px; white-space: nowrap; }
+.ov-sub { font-size: 24px; line-height: 1.35; }
+.ov-box { padding: 14px 30px; }
+.ov-bottom .katex { font-size: 1.05em; }
+.ov-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 520px; }
+.ov-box { font-size: 28px; }
+.ov-box { border-left: 8px solid var(--line); }
+.ov-box.key-box { border-left-color: var(--key); }
+.ov-h { font-size: 24px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.ov-small { font-size: 26px; color: var(--muted); margin-top: 6px; }
 
 .kicker { font-size: 24px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 10px; }
 h1 { font-size: 66px; line-height: 1.12; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.015em; }
@@ -66,15 +127,6 @@ p { margin: 0 0 18px; }
 strong { font-weight: 650; }
 .c-message { color: var(--message); } .c-key { color: var(--key); } .c-bob { color: var(--bob); } .c-eve { color: var(--eve); }
 
-/* ---------- title slide ---------- */
-.slide.title { justify-content: center; padding-left: 150px; padding-bottom: 300px; }
-.slide.title h1 { font-size: 108px; max-width: 1700px; }
-.slide.title .sub { font-size: 44px; color: var(--muted); margin-bottom: 64px; }
-.slide.title .meta { font-size: 30px; color: var(--muted); }
-.title-wave { position: absolute; left: 0; right: 0; bottom: 56px; height: 210px; opacity: 0.22; pointer-events: none; }
-.title-wave canvas { width: 100%; height: 100%; display: block; }
-.badge-row { display: flex; gap: 18px; margin-bottom: 40px; }
-.badge { font-size: 26px; padding: 8px 22px; border-radius: 999px; border: 2px solid currentColor; font-weight: 600; }
 
 /* ---------- cards (slide 2, 9) ---------- */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 18px; }
@@ -137,8 +189,7 @@ ul.points li { margin-bottom: 18px; }
 .listen-msg { align-self: center; }
 
 /* N-key demo layout: schematic over |H(f)| on the left, controls on the right */
-.slide.nkey { padding-top: 64px; }
-.slide.nkey h1 { font-size: 58px; margin-bottom: 12px; }
+.station.nkey h1, .station.morse h1 { font-size: 44px; margin-bottom: 6px; }
 .nkey-demo { display: grid; grid-template-columns: 1fr 470px; grid-template-rows: auto minmax(0, 1fr); gap: 14px 36px; flex: 1; min-height: 0; }
 .nkey-demo .listen-wrap { grid-column: 1; grid-row: 1; align-self: start; }
 .nkey-demo .plot-area { grid-column: 1; grid-row: 2; }
@@ -154,11 +205,11 @@ ul.points li { margin-bottom: 18px; }
 .nkey-demo .node-play .txt b { font-size: 25px; }
 .nkey-demo .node-play .txt small { font-size: 22px; }
 .listen-svg .src-lbl { font-size: 18px; }
-.listen-svg .src-f { font-weight: 500; font-size: 16px; }
-.listen-svg .note { font-size: 16px; fill: var(--muted); }
+.listen-svg .src-f { font-weight: 500; font-size: 17px; }
+.listen-svg .note { font-size: 17px; fill: var(--muted); }
 .listen-svg .wire.gap { stroke-dasharray: 3 5; opacity: 0.55; }
 .listen-svg .ellipsis { font-size: 30px; font-weight: 700; fill: var(--muted); }
-.listen-svg .br-f { font-size: 16px; font-weight: 700; fill: var(--bob); }
+.listen-svg .br-f { font-size: 17px; font-weight: 700; fill: var(--bob); }
 .listen-svg .br-f.off { fill: var(--bad); }
 .ticks { display: flex; justify-content: space-between; padding: 0 8px; font-size: 22px; color: var(--muted); margin-top: -4px; }
 .nseg { display: grid; grid-template-columns: repeat(4, 1fr) 1.4fr; gap: 8px; margin-top: 8px; }
@@ -206,11 +257,21 @@ button.chip.on { border-color: var(--ink); background: var(--ink); color: var(--
 .thanks .big { font-size: 80px; font-weight: 700; }
 .thanks .small { font-size: 26px; color: var(--muted); text-align: right; }
 
-/* ---------- chrome: progress, counter, controls ---------- */
-.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--message), var(--key) 50%, var(--bob)); transition: width 0.35s ease; }
-.footer { position: absolute; left: 112px; right: 60px; bottom: 30px; display: flex; justify-content: space-between; align-items: center; font-size: 22px; color: var(--muted); }
-.navbtns { display: flex; gap: 10px; opacity: 0.35; transition: opacity 0.2s; }
+/* ---------- HUD: station pills, progress, controls ---------- */
+.hud { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 0 28px;
+  background: color-mix(in srgb, var(--paper) 90%, transparent); border-top: 1px solid var(--line); font-size: 22px; }
+.hud-progress { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--key), var(--eve) 50%, var(--bob)); transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+.pills { display: flex; gap: 10px; flex: 1; }
+.pill { font: inherit; font-size: 22px; padding: 7px 18px; border-radius: 999px; border: 2px solid var(--line); background: var(--panel); color: var(--muted);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: background 0.3s, color 0.3s, border-color 0.3s; }
+.pill b { font-weight: 700; }
+.pill.done { color: var(--ink); }
+.pill.active { border-color: var(--pc); background: var(--pc); color: var(--paper); }
+.pill .sub { display: inline-flex; gap: 5px; }
+.pill .sub i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; opacity: 0.35; }
+.pill .sub i.on { opacity: 1; }
+.navbtns { display: flex; gap: 10px; opacity: 0.45; transition: opacity 0.2s; }
 .navbtns:hover { opacity: 1; }
 .navbtns button { font: inherit; font-size: 20px; min-width: 52px; padding: 0 12px; height: 46px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
 
@@ -243,8 +304,6 @@ body.presenter-mode .presenter { display: block; padding: 28px 36px; font-size: 
 .flow .node.wire { border-style: dashed; }
 
 /* ---------- slide 11: secret-sharing multi-tone Morse ---------- */
-.slide.morse { padding-top: 64px; }
-.slide.morse h1 { font-size: 58px; margin-bottom: 12px; }
 .morse-demo { display: grid; grid-template-columns: 1fr 540px; grid-template-rows: auto minmax(0, 1fr); gap: 14px 36px; flex: 1; min-height: 0; }
 .morse-svg { grid-column: 1; grid-row: 1; width: 100%; }
 .morse-svg text { font-size: 17px; }
@@ -276,13 +335,67 @@ body.presenter-mode .presenter { display: block; padding: 28px 36px; font-size: 
 .morse-h h3 { flex: 1; }
 .morse-n { font-size: 26px; }
 .morse-panel .control label { font-size: 26px; align-items: center; }
-.morse-count { padding: 4px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.morse-count { padding: 4px 14px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; container-type: inline-size; min-width: 0; }
 .morse-count .k { font-size: 22px; }
-.morse-count .v { font-size: 34px; }
+.morse-count .v { font-size: clamp(24px, 7.2cqi, 34px); font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; max-width: 100%; }
+.morse-count .v.long { font-size: clamp(22px, 6cqi, 30px); }
 .morse-panel .small { font-size: 22px; line-height: 1.35; }
 .morse-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.morse-row .chip { font-size: 22px; padding: 8px 12px; }
-.morse-code { font-size: 34px; font-weight: 700; letter-spacing: 0.06em; color: var(--bob); text-align: center; white-space: pre; }
-.morse-out { display: flex; justify-content: center; gap: 22px; font-size: 26px; }
-.morse-out .letter { font-weight: 700; color: var(--bob); }
-.morse-out .word { font-size: 34px; font-weight: 800; color: var(--bob); letter-spacing: 0.12em; }
+.morse-row .chip { font-size: 22px; padding: 6px 12px; }
+.morse-code { display: flex; justify-content: center; align-items: flex-start; gap: 16px; font-size: 30px; font-weight: 700; line-height: 0.95; color: var(--bob); white-space: nowrap; }
+.morse-code .mg { display: inline-flex; flex-direction: column; align-items: center; }
+.morse-code .mg.gap .c { color: var(--muted); font-weight: 400; }
+.morse-code .l { font-size: 24px; font-weight: 800; color: var(--ink); visibility: hidden; opacity: 0; transform: translateY(-6px); transition: opacity 250ms ease, transform 250ms ease; }
+.morse-code.decoded .l { visibility: visible; opacity: 1; transform: none; }
+.morse-out { display: flex; justify-content: center; flex: 1; }
+.morse-out .word { font-size: 34px; font-weight: 800; color: var(--bob); letter-spacing: 0.08em; white-space: nowrap; }
+
+/* ---------- station layouts ---------- */
+.dotsw { width: 14px; height: 14px; border-radius: 50%; background: currentColor; display: inline-block; }
+/* 2 · Yuval */
+.yuval-demo { display: grid; grid-template-columns: 820px 1fr; gap: 36px; flex: 1; min-height: 0; }
+.yuval-left { display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.yuval-left .schematic text { font-size: 19.5px; }
+.yuval-left .schematic .lbl, .yuval-left .schematic .boxtitle { font-size: 21px; }
+.eq-row .math-block { font-size: 38px; }
+.eq-row .small { font-size: 24px; color: var(--muted); }
+.yuval-right { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.yuval-right .plot-area { flex: 1; }
+.panel.panel-row { flex-direction: row; align-items: center; gap: 24px; padding: 14px 24px; }
+.panel-row .control { flex: 1; min-width: 330px; }
+.panel-row .control label { gap: 18px; white-space: nowrap; }
+.panel-row .readouts { flex: none; grid-template-columns: auto auto; }
+/* 3 · the wire */
+.wire-demo { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 16px 34px; flex: 1; min-height: 0; }
+.wire-demo .legend { align-items: center; }
+.legend-tog { margin-left: auto; }
+.legend-tog button.chip { font-size: 22px; padding: 4px 14px; }
+ul.wire-points { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; font-size: 25px; line-height: 1.35; }
+ul.wire-points li { margin: 0; padding: 12px 18px; background: var(--panel); border-radius: 14px; border-left: 6px solid var(--eve); }
+/* 4 · Alon */
+.alon-demo { display: grid; grid-template-columns: 1fr 520px; gap: 36px; flex: 1; min-height: 0; }
+.alon-demo .plot-area > .plot-box, .alon-demo .plot-area > .plot-stack { flex: 1; }
+.alon-legend { align-items: center; }
+.nseg.view-seg { margin: 0 0 0 auto; grid-template-columns: repeat(3, auto); }
+.nseg.view-seg button { font-size: 22px; padding: 4px 14px; }
+.alon-panel { gap: 12px; padding: 16px 26px; }
+.alon-panel .hs { font-size: 30px; text-align: center; margin: 0; }
+.pview { display: flex; flex-direction: column; gap: 12px; }
+#keyF0 { font-size: 22px; }
+/* 6 · output + takeaways */
+.out-demo { display: grid; grid-template-columns: 1fr 780px; gap: 36px; flex: 1; min-height: 0; }
+.takeaways3 { display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.tk { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 14px 24px; }
+.tk h2 { font-size: 30px; margin: 0 0 4px; }
+.tk p { font-size: 24px; margin: 0; color: var(--muted); line-height: 1.35; }
+.thanks-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; }
+.thanks-row .big { font-size: 46px; font-weight: 700; }
+.thanks-row .small { font-size: 24px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .camera, .station.panel, .station.panel.active { transition-duration: 0ms !important; }
+  .wire-flow path, .device-ring.on { animation: none !important; }
+}
+
+/* stations 5–6 sit in 1600 px panels (narrower than the old full cards): keep every diagram label ≥ 22 px on screen */
+.station.panel .listen-svg text:not(.ellipsis), .station.panel .morse-svg text { font-size: 20px; }
